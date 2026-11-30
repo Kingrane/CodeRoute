@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
 import { checkAnswer, getLesson } from '../lib/api.js'
@@ -11,6 +11,8 @@ function LessonPage() {
   const [lines, setLines] = useState([])
   const [result, setResult] = useState(null)
   const [finished, setFinished] = useState(false)
+  const listRef = useRef(null)
+  const previousPositions = useRef(null)
 
   useEffect(() => {
     let alive = true
@@ -33,9 +35,36 @@ function LessonPage() {
   const isLoading = loading || (lesson !== null && lesson.id !== id)
   const task = lesson?.tasks[taskIndex]
 
+  // Плавно двигаем строки
+  useLayoutEffect(() => {
+    const previous = previousPositions.current
+    if (!previous) return
+    previousPositions.current = null
+
+    const nodes = listRef.current?.querySelectorAll('[data-line]')
+    nodes?.forEach((node) => {
+      const before = previous.get(node.dataset.line)
+      if (before === undefined) return
+
+      const delta = before - node.getBoundingClientRect().top
+      if (!delta) return
+
+      node.animate(
+        [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+        { duration: 260, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)' },
+      )
+    })
+  }, [lines])
+
   function move(index, step) {
     const target = index + step
     if (target < 0 || target >= lines.length) return
+
+    const positions = new Map()
+    listRef.current?.querySelectorAll('[data-line]').forEach((node) => {
+      positions.set(node.dataset.line, node.getBoundingClientRect().top)
+    })
+    previousPositions.current = positions
 
     const next = [...lines]
     const temp = next[index]
@@ -138,11 +167,12 @@ function LessonPage() {
         Расставь строки в правильном порядке — двигаются стрелками.
       </p>
 
-      <ol className="mt-4 space-y-2">
+      <ol ref={listRef} className="mt-4 space-y-2">
         {lines.map((line, index) => (
           <li
-            key={`${index}-${line}`}
-            className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2"
+            key={line}
+            data-line={line}
+            className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 transition-colors hover:border-ink/20"
           >
             <span className="w-5 shrink-0 text-xs text-muted">{index + 1}</span>
             <code className="min-w-0 flex-1 font-mono text-sm break-words">{line}</code>
@@ -152,7 +182,7 @@ function LessonPage() {
                 onClick={() => move(index, -1)}
                 disabled={index === 0}
                 aria-label="Поднять строку выше"
-                className="grid size-8 place-items-center rounded-lg border border-line text-sm disabled:opacity-30"
+                className="grid size-8 place-items-center rounded-lg border border-line text-sm transition active:scale-90 disabled:opacity-30 disabled:active:scale-100"
               >
                 ↑
               </button>
@@ -161,7 +191,7 @@ function LessonPage() {
                 onClick={() => move(index, 1)}
                 disabled={index === lines.length - 1}
                 aria-label="Опустить строку ниже"
-                className="grid size-8 place-items-center rounded-lg border border-line text-sm disabled:opacity-30"
+                className="grid size-8 place-items-center rounded-lg border border-line text-sm transition active:scale-90 disabled:opacity-30 disabled:active:scale-100"
               >
                 ↓
               </button>
@@ -174,8 +204,8 @@ function LessonPage() {
         <div
           className={
             result.correct
-              ? 'mt-5 rounded-xl border border-success/40 bg-success/5 p-4'
-              : 'mt-5 rounded-xl border border-accent/40 bg-accent-soft p-4'
+              ? 'animate-rise mt-5 rounded-xl border border-success/40 bg-success/5 p-4'
+              : 'animate-rise mt-5 rounded-xl border border-accent/40 bg-accent-soft p-4'
           }
         >
           <p className="font-medium">{result.correct ? 'Верно!' : 'Пока неверно'}</p>
