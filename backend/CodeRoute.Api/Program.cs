@@ -18,4 +18,7 @@ app.UseCors("Frontend");
 
 app.MapGet("/", () => "Hello World!");
 
+var api = app.MapGroup("/api");
+api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
 app.Run();
