@@ -1,3 +1,6 @@
+using CodeRoute.Application.Interfaces;
+using CodeRoute.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 var allowedOrigins = builder.Configuration
@@ -12,7 +15,17 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
+var contentPath = builder.Configuration["Content:Path"] ?? "../../content/python";
+if (!Path.IsPathRooted(contentPath))
+{
+    contentPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, contentPath));
+}
+
+builder.Services.AddSingleton<ILessonsRepository>(_ => new LessonsRepository(contentPath));
+
 var app = builder.Build();
+
+app.Services.GetRequiredService<ILessonsRepository>();
 
 app.UseCors("Frontend");
 

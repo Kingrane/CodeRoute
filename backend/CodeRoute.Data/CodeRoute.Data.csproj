@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CodeRoute.Core\CodeRoute.Core.csproj" />
+    <ProjectReference Include="..\CodeRoute.Application\CodeRoute.Application.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
