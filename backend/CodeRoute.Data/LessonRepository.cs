@@ -6,23 +6,14 @@ namespace CodeRoute.Data;
 
 public sealed class LessonsRepository : ILessonsRepository
 {
+    private const string CourseFileName = "course.json";
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private readonly IReadOnlyList<Lesson> _lessons;
+    private readonly Course _course;
     private readonly IReadOnlyDictionary<Guid, Lesson> _lessonsById;
 
     public LessonsRepository(string contentPath)
-    {
-        _lessons = Load(contentPath);
-        _lessonsById = _lessons.ToDictionary(lesson => lesson.Id);
-    }
-
-    public IReadOnlyList<Lesson> GetAll() => _lessons;
-
-    public Lesson? GetById(Guid id) =>
-        _lessonsById.TryGetValue(id, out var lesson) ? lesson : null;
-
-    private static IReadOnlyList<Lesson> Load(string contentPath)
     {
         if (!Directory.Exists(contentPath))
         {
@@ -30,17 +21,65 @@ public sealed class LessonsRepository : ILessonsRepository
                 $"Папка с уроками не найдена: {contentPath}. Проверь Content:Path в appsettings.");
         }
 
-        var files = Directory.GetFiles(contentPath, "*.json");
-        if (files.Length == 0)
+        var lessons = LoadLessons(contentPath);
+        _course = LoadCourse(contentPath);
+        _course.Lessons = lessons;
+        _course.LessonCount = lessons.Count;
+        _lessonsById = lessons.ToDictionary(lesson => lesson.Id);
+    }
+
+    public Course GetCourse() => _course;
+
+    public Lesson? GetById(Guid id) =>
+        _lessonsById.TryGetValue(id, out var lesson) ? lesson : null;
+
+    private static Course LoadCourse(string contentPath)
+    {
+        var courseFile = Path.Combine(contentPath, CourseFileName);
+        if (!File.Exists(courseFile))
         {
             throw new InvalidOperationException(
-                $"В папке {contentPath} нет JSON-файлов с уроками.");
+                $"Не найден файл курса: {courseFile}. Он должен лежать рядом с уроками.");
         }
+
+        Course course;
+        try
+        {
+            var json = File.ReadAllText(courseFile);
+            course = JsonSerializer.Deserialize<Course>(json, JsonOptions)
+                ?? throw new JsonException("Файл пустой.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException(
+                $"Не удалось прочитать курс из файла '{courseFile}': {ex.Message}", ex);
+        }
+
+        if (course.Id == Guid.Empty)
+        {
+            throw new InvalidOperationException($"В файле '{courseFile}' не указан Id курса.");
+        }
+
+        if (string.IsNullOrWhiteSpace(course.Title))
+        {
+            throw new InvalidOperationException($"В файле '{courseFile}' не указано название курса.");
+        }
+
+        return course;
+    }
+
+    private static List<Lesson> LoadLessons(string contentPath)
+    {
+        var files = Directory.GetFiles(contentPath, "*.json")
+            .Where(file => !string.Equals(
+                Path.GetFileName(file), CourseFileName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(path => path, StringComparer.Ordinal)
+            .ToList();
 
         var lessons = new List<Lesson>();
         var filesById = new Dictionary<Guid, string>();
 
-        foreach (var file in files.OrderBy(path => path, StringComparer.Ordinal))
+        foreach (var file in files)
         {
             Lesson lesson;
             try
@@ -71,6 +110,6 @@ public sealed class LessonsRepository : ILessonsRepository
             lessons.Add(lesson);
         }
 
-        return lessons;
+        return lessons.OrderBy(lesson => lesson.Order).ToList();
     }
 }

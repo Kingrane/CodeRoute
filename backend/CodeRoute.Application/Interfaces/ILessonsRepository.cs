@@ -4,6 +4,6 @@ namespace CodeRoute.Application.Interfaces;
 
 public interface ILessonsRepository
 {
-    IReadOnlyList<Lesson> GetAll();
+    Course GetCourse();
     Lesson? GetById(Guid id);
 }

@@ -1,16 +1,13 @@
 using CodeRoute.Application.Dtos;
 using CodeRoute.Application.Interfaces;
-using CodeRoute.Core.Models;
 
 namespace CodeRoute.Application.Services;
 
-public sealed class LessonService(ILessonsRepository repository, Course course) : ILessonsService
+public sealed class LessonService(ILessonsRepository repository) : ILessonsService
 {
     public CourseDto GetCourse()
     {
-        var courseWithLessons = BuildCourse();
-
-        var lessons = courseWithLessons.Lessons
+        var lessons = repository.GetCourse().Lessons
             .Select(lesson => new LessonCardDto(
                 lesson.Id,
                 lesson.Order,
@@ -38,23 +35,6 @@ public sealed class LessonService(ILessonsRepository repository, Course course) 
             .ToList();
 
         return new LessonDetailsDto(lesson.Id, lesson.Order, lesson.Title, tasks);
-    }
-
-    private Course BuildCourse()
-    {
-        var lessons = repository.GetAll()
-            .OrderBy(lesson => lesson.Order)
-            .ToList();
-
-        // курс из DI — шаблон с настройками, уроки добавляем в новый объект
-        return new Course
-        {
-            Id = course.Id,
-            Title = course.Title,
-            Description = course.Description,
-            Lessons = lessons,
-            LessonCount = lessons.Count,
-        };
     }
 
     private static List<string> Shuffle(IReadOnlyList<string> lines)
