@@ -1,3 +1,4 @@
+using CodeRoute.Application.Dtos;
 using CodeRoute.Application.Interfaces;
 
 namespace CodeRoute.Api.Endpoints;
@@ -19,6 +20,23 @@ public static class LessonsEndpoints
 
             return Results.Ok(lesson);
         });
+
+app.MapPost("/lessons/{id:guid}/check",
+    (Guid id, LessonCheckRequestDto request, ILessonsService lessons) =>
+{
+    var result = lessons.CheckTask(
+        id,
+        request.TaskId,
+        request.Lines);
+
+    if (result is null)
+    {
+        return Results.NotFound(
+            new { error = "Урок или задание не найдено" });
+    }
+
+    return Results.Ok(result);
+});
 
         return app;
     }
