@@ -1,4 +1,7 @@
+using CodeRoute.Api.Endpoints;
 using CodeRoute.Application.Interfaces;
+using CodeRoute.Application.Services;
+using CodeRoute.Core.Models;
 using CodeRoute.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +26,12 @@ if (!Path.IsPathRooted(contentPath))
 
 builder.Services.AddSingleton<ILessonsRepository>(_ => new LessonsRepository(contentPath));
 
+var course = builder.Configuration.GetSection("Course").Get<Course>()
+    ?? throw new InvalidOperationException("В appsettings.json не задана секция Course.");
+builder.Services.AddSingleton(course);
+
+builder.Services.AddScoped<ILessonsService, LessonService>();
+
 var app = builder.Build();
 
 app.Services.GetRequiredService<ILessonsRepository>();
@@ -33,5 +42,6 @@ app.MapGet("/", () => "Hello World!");
 
 var api = app.MapGroup("/api");
 api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+api.MapLessonsEndpoints();
 
 app.Run();

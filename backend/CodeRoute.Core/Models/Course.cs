@@ -1,6 +1,6 @@
 namespace CodeRoute.Core.Models;
 
-public class LessonSummary
+public class Course
 {
     public Guid Id { get; set; } = Guid.Empty;
     public string Title { get; set; } = string.Empty;
