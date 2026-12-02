@@ -26,6 +26,10 @@ dist-ssr
 DESIGN.md
 plan.md
 /tasks/
+
+# скриншоты и тестовые уроки — только локально
+/*.png
+src/mocks/lesson-*.json
 .playwright-mcp
 assets/_frames/
 assets/coderoute.html

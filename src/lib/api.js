@@ -66,11 +66,59 @@ export async function getLesson(id) {
     order: lesson.order,
     title: lesson.title,
     description: lesson.description,
-    tasks: lesson.tasks.map((task) => ({
-      id: task.id,
-      prompt: task.prompt,
-      lines: shuffle(task.solution),
-    })),
+    tasks: lesson.tasks.map((task) => {
+      // Задание с кодом: игрок пишет программу сам
+      if (task.kind === 'code') {
+        return {
+          id: task.id,
+          kind: 'code',
+          prompt: task.prompt,
+          starter: task.starter ?? '',
+          expectedOutput: task.expectedOutput,
+        }
+      }
+
+      return {
+        id: task.id,
+        kind: 'lines',
+        prompt: task.prompt,
+        lines: shuffle(task.solution),
+      }
+    }),
+  }
+}
+
+// Сравнение вывода программы с ожидаемым: пробелы по краям и CRLF не считаем
+function normalizeOutput(text) {
+  return text
+    .replaceAll('\r\n', '\n')
+    .replace(/\s+$/g, '')
+}
+
+// Проверка задания с кодом. Пока на клиенте, потом — POST /check с output.
+export async function checkCodeAnswer(lessonId, taskId, output) {
+  const lesson = lessonsById().get(lessonId)
+  const task = lesson?.tasks.find((item) => item.id === taskId)
+  if (!task) {
+    return { correct: false, hint: 'Задание не найдено' }
+  }
+
+  const correct = normalizeOutput(output) === normalizeOutput(task.expectedOutput)
+
+  if (correct) {
+    return {
+      correct: true,
+      explanation: task.explanation,
+      pointsDelta: 10,
+      livesDelta: 0,
+    }
+  }
+
+  return {
+    correct: false,
+    hint: task.hint,
+    pointsDelta: -3,
+    livesDelta: -1,
   }
 }
 
