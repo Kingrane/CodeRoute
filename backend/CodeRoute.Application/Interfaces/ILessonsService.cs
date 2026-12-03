@@ -5,10 +5,10 @@ namespace CodeRoute.Application.Interfaces;
 public interface ILessonsService
 {
     CourseDto GetCourse();
-    LessonDetailsDto? GetLesson(Guid id);
+    LessonDetailsDto? GetLesson(string id);
 
     LessonCheckResponseDto? CheckTask(
-        Guid lessonId,
-        Guid taskId,
+        string lessonId,
+        string taskId,
         IReadOnlyList<string> lines);
 }

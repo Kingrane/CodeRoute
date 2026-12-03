@@ -19,7 +19,7 @@ public sealed class LessonService(ILessonsRepository repository) : ILessonsServi
         return new CourseDto(lessons);
     }
 
-    public LessonDetailsDto? GetLesson(Guid id)
+    public LessonDetailsDto? GetLesson(string id)
     {
         var lesson = repository.GetById(id);
         if (lesson is null)
@@ -38,8 +38,8 @@ public sealed class LessonService(ILessonsRepository repository) : ILessonsServi
     }
 
 public LessonCheckResponseDto? CheckTask(
-    Guid lessonId,
-    Guid taskId,
+    string lessonId,
+    string taskId,
     IReadOnlyList<string> lines)
 {
     var lesson = repository.GetById(lessonId);

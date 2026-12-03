@@ -11,7 +11,7 @@ public sealed class LessonsRepository : ILessonsRepository
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly Course _course;
-    private readonly IReadOnlyDictionary<Guid, Lesson> _lessonsById;
+    private readonly IReadOnlyDictionary<string, Lesson> _lessonsById;
 
     public LessonsRepository(string contentPath)
     {
@@ -30,7 +30,7 @@ public sealed class LessonsRepository : ILessonsRepository
 
     public Course GetCourse() => _course;
 
-    public Lesson? GetById(Guid id) =>
+    public Lesson? GetById(string id) =>
         _lessonsById.TryGetValue(id, out var lesson) ? lesson : null;
 
     private static Course LoadCourse(string contentPath)
@@ -55,7 +55,7 @@ public sealed class LessonsRepository : ILessonsRepository
                 $"Не удалось прочитать курс из файла '{courseFile}': {ex.Message}", ex);
         }
 
-        if (course.Id == Guid.Empty)
+        if (string.IsNullOrWhiteSpace(course.Id))
         {
             throw new InvalidOperationException($"В файле '{courseFile}' не указан Id курса.");
         }
@@ -77,7 +77,7 @@ public sealed class LessonsRepository : ILessonsRepository
             .ToList();
 
         var lessons = new List<Lesson>();
-        var filesById = new Dictionary<Guid, string>();
+        var filesById = new Dictionary<string, string>();
 
         foreach (var file in files)
         {
@@ -94,7 +94,7 @@ public sealed class LessonsRepository : ILessonsRepository
                     $"Не удалось прочитать урок из файла '{file}': {ex.Message}", ex);
             }
 
-            if (lesson.Id == Guid.Empty)
+            if (string.IsNullOrWhiteSpace(lesson.Id))
             {
                 throw new InvalidOperationException($"В файле '{file}' не указан Id урока.");
             }

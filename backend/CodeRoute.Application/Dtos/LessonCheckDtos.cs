@@ -1,5 +1,5 @@
 namespace CodeRoute.Application.Dtos;
 
 public sealed record LessonCheckRequestDto(
-    Guid TaskId,
+    string TaskId,
     IReadOnlyList<string> Lines);

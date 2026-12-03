@@ -10,7 +10,7 @@ public static class LessonsEndpoints
         app.MapGet("/courses/python", (ILessonsService lessons) =>
             Results.Ok(lessons.GetCourse()));
 
-        app.MapGet("/lessons/{id:guid}", (Guid id, ILessonsService lessons) =>
+        app.MapGet("/lessons/{id}", (string id, ILessonsService lessons) =>
         {
             var lesson = lessons.GetLesson(id);
             if (lesson is null)
@@ -21,8 +21,8 @@ public static class LessonsEndpoints
             return Results.Ok(lesson);
         });
 
-app.MapPost("/lessons/{id:guid}/check",
-    (Guid id, LessonCheckRequestDto request, ILessonsService lessons) =>
+app.MapPost("/lessons/{id}/check",
+    (string id, LessonCheckRequestDto request, ILessonsService lessons) =>
 {
     var result = lessons.CheckTask(
         id,
