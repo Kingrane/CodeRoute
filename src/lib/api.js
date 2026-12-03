@@ -5,6 +5,10 @@ const contentFiles = import.meta.glob('../../content/python/lesson-*.json', { ea
 // Тестовые уроки для разработки, пока контент не написан
 const mockFiles = import.meta.glob('../mocks/lesson-*.json', { eager: true })
 
+// Моки по умолчанию, бэкенд — при VITE_USE_MOCKS=false (см. .env.example)
+const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
 function readFiles(files) {
   return Object.values(files).map((file) => file.default ?? file)
 }
@@ -36,8 +40,36 @@ function shuffle(lines) {
   return mixed
 }
 
-// Список уроков для карты: моки, но готовые уроки берём из content/
+async function request(path, options) {
+  const response = await fetch(`${API_URL}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  })
+
+  // 404 — урока или задания нет
+  if (response.status === 404) return null
+  if (!response.ok) {
+    throw new Error(`API ${response.status}: ${await response.text()}`)
+  }
+
+  return response.json()
+}
+
+// Список уроков для карты: моки, но готовые уроки берём из content/ или API
 export async function getCourse() {
+  if (!USE_MOCKS) {
+    const data = await request('/api/courses/python')
+    const cards = new Map((data?.lessons ?? []).map((lesson) => [lesson.id, lesson]))
+    const mockIds = new Set(courseMock.lessons.map((lesson) => lesson.id))
+
+    return {
+      lessons: [
+        ...courseMock.lessons.map((mock) => cards.get(mock.id) ?? mock),
+        ...[...cards.values()].filter((card) => !mockIds.has(card.id)),
+      ],
+    }
+  }
+
   const ready = lessonsById()
 
   const lessons = courseMock.lessons.map((mock) => {
@@ -58,6 +90,10 @@ export async function getCourse() {
 
 // Урок с перемешанными строками. Правильного порядка здесь нет.
 export async function getLesson(id) {
+  if (!USE_MOCKS) {
+    return request(`/api/lessons/${encodeURIComponent(id)}`)
+  }
+
   const lesson = lessonsById().get(id)
   if (!lesson) return null
 
@@ -95,7 +131,7 @@ function normalizeOutput(text) {
     .replace(/\s+$/g, '')
 }
 
-// Проверка задания с кодом. Пока на клиенте, потом — POST /check с output.
+// Проверка задания с кодом. Пока на клиенте: бэкенд ещё не умеет output.
 export async function checkCodeAnswer(lessonId, taskId, output) {
   const lesson = lessonsById().get(lessonId)
   const task = lesson?.tasks.find((item) => item.id === taskId)
@@ -122,8 +158,17 @@ export async function checkCodeAnswer(lessonId, taskId, output) {
   }
 }
 
-// Проверка ответа. Пока на клиенте, после бэкенда — запрос к API.
+// Проверка ответа. В режиме API порядок строк проверяет сервер.
 export async function checkAnswer(lessonId, taskId, lines) {
+  if (!USE_MOCKS) {
+    const answer = await request(`/api/lessons/${encodeURIComponent(lessonId)}/check`, {
+      method: 'POST',
+      body: JSON.stringify({ taskId, lines }),
+    })
+
+    return answer ?? { correct: false, hint: 'Задание не найдено' }
+  }
+
   const lesson = lessonsById().get(lessonId)
   const task = lesson?.tasks.find((item) => item.id === taskId)
   if (!task) {
