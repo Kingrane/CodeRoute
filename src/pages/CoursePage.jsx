@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
 import { getCourse } from '../lib/api.js'
+import { getProgress } from '../lib/progress.js'
 
 const sections = [
   { title: 'Все', active: true },
@@ -80,13 +81,19 @@ function CoursePage() {
 }
 
 function LessonCard({ lesson }) {
+  const progress = getProgress(lesson.id)
+
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4">
       <div className="flex items-center justify-between">
         <span className="grid size-8 place-items-center rounded-lg bg-paper text-sm font-medium">
           {lesson.order}
         </span>
-        <span className="text-xs text-neutral-400">заданий: {lesson.taskCount}</span>
+        {progress ? (
+          <span className="text-xs font-medium text-success">✓ пройден</span>
+        ) : (
+          <span className="text-xs text-neutral-400">заданий: {lesson.taskCount}</span>
+        )}
       </div>
 
       <div className="space-y-0.5">
@@ -96,14 +103,17 @@ function LessonCard({ lesson }) {
 
       <div className="mt-auto space-y-2.5">
         <div className="h-1 rounded-full bg-neutral-100">
-          <div className="h-full w-0 rounded-full bg-ink" />
+          <div
+            className="h-full rounded-full bg-ink"
+            style={{ width: progress ? '100%' : '0%' }}
+          />
         </div>
 
         <Link
           to={`/lesson/${lesson.id}`}
           className="block rounded-lg bg-ink px-4 py-1.5 text-center text-sm font-medium text-white"
         >
-          Начать
+          {progress ? 'Повторить' : 'Начать'}
         </Link>
       </div>
     </article>

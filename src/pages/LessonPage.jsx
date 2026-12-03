@@ -1,8 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
 import { checkAnswer, checkCodeAnswer, getLesson } from '../lib/api.js'
 import { preloadPython, runPython } from '../lib/pyodide.js'
+import { clearRun, getProgress, loadRun, saveProgress, saveRun } from '../lib/progress.js'
+
+const START_LIVES = 5
+const START_TASK_POINTS = 10
+const MIN_TASK_POINTS = 3
+const NO_MISTAKE_BONUS = 20
 
 function LessonPage() {
   const { id } = useParams()
@@ -13,31 +19,103 @@ function LessonPage() {
   const [code, setCode] = useState('')
   const [result, setResult] = useState(null)
   const [finished, setFinished] = useState(false)
+  // Игровой цикл: жизни и очки копит клиент, сервер только отдаёт дельты
+  const [lives, setLives] = useState(START_LIVES)
+  const [earned, setEarned] = useState(0)
+  const [taskPoints, setTaskPoints] = useState(START_TASK_POINTS)
+  const [mistakes, setMistakes] = useState(0)
   // Pyodide: idle — грузится, ready — можно запускать, failed — не доехал
   const [runtimeStatus, setRuntimeStatus] = useState('idle')
   const [runResult, setRunResult] = useState(null)
   const [running, setRunning] = useState(false)
+  const [checking, setChecking] = useState(false)
   const listRef = useRef(null)
   const previousPositions = useRef(null)
+
+  const startLesson = useCallback(
+    (data) => {
+      clearRun(id)
+      setLesson(data)
+      setTaskIndex(0)
+      setLines(data.tasks[0].lines ?? [])
+      setCode(data.tasks[0].starter ?? '')
+      setResult(null)
+      setRunResult(null)
+      setFinished(false)
+      setLives(START_LIVES)
+      setEarned(0)
+      setTaskPoints(START_TASK_POINTS)
+      setMistakes(0)
+    },
+    [id],
+  )
 
   useEffect(() => {
     let alive = true
 
     getLesson(id).then((data) => {
       if (!alive) return
-      setLesson(data)
-      setTaskIndex(0)
-      setFinished(false)
-      setResult(null)
-      setLines(data ? (data.tasks[0].lines ?? []) : [])
-      setCode(data ? (data.tasks[0].starter ?? '') : '')
+
+      if (!data) {
+        setLesson(null)
+        setLoading(false)
+        return
+      }
+
+      // Незаконченная попытка важнее нового старта: F5 не обнуляет урок
+      const saved = loadRun(id)
+      const canRestore =
+        saved &&
+        Number.isInteger(saved.taskIndex) &&
+        saved.taskIndex >= 0 &&
+        saved.taskIndex < data.tasks.length
+
+      if (canRestore) {
+        setLesson(data)
+        setTaskIndex(saved.taskIndex)
+        setLines(saved.lines ?? [])
+        setCode(saved.code ?? '')
+        setLives(saved.lives)
+        setEarned(saved.earned)
+        setTaskPoints(saved.taskPoints)
+        setMistakes(saved.mistakes)
+        setResult(saved.result ?? null)
+        setFinished(Boolean(saved.finished))
+      } else {
+        startLesson(data)
+      }
+
       setLoading(false)
     })
+      // Бэкенд недоступен — показываем «Урок не найден», а не вечную загрузку
+      .catch(() => {
+        if (!alive) return
+        setLesson(null)
+        setLoading(false)
+      })
 
     return () => {
       alive = false
     }
-  }, [id])
+  }, [id, startLesson])
+
+  // Сохраняем попытку на каждом шаге, чтобы обновление страницы не сбрасывало игру
+  useEffect(() => {
+    if (!lesson || lesson.id !== id) return
+
+    saveRun(id, {
+      lessonId: id,
+      taskIndex,
+      lines,
+      code,
+      lives,
+      earned,
+      taskPoints,
+      mistakes,
+      result,
+      finished,
+    })
+  }, [lesson, id, taskIndex, lines, code, lives, earned, taskPoints, mistakes, result, finished])
 
   const isLoading = loading || (lesson !== null && lesson.id !== id)
   const task = lesson?.tasks[taskIndex]
@@ -85,6 +163,10 @@ function LessonPage() {
     })
   }, [lines])
 
+  function startOver() {
+    startLesson(lesson)
+  }
+
   function move(index, step) {
     const target = index + step
     if (target < 0 || target >= lines.length) return
@@ -104,24 +186,46 @@ function LessonPage() {
     setRunResult(null)
   }
 
-  async function handleCheck() {
-    if (isCodeTask) {
-      const run = await runPython(code)
-      setRunResult(run)
+  // Начисляем очки и жизни по правилам из docs/api.md
+  function applyResult(answer) {
+    setResult(answer)
 
-      // Упавшая программа не может быть верной
-      if (run.error) {
-        setResult({ correct: false, hint: 'Программа упала с ошибкой — посмотри вывод ниже.' })
-        return
-      }
-
-      const answer = await checkCodeAnswer(id, task.id, run.output)
-      setResult(answer)
+    if (answer.correct) {
+      setEarned(earned + taskPoints)
+      setTaskPoints(START_TASK_POINTS)
       return
     }
 
-    const answer = await checkAnswer(id, task.id, lines)
-    setResult(answer)
+    setMistakes(mistakes + 1)
+    // Ошибка стоит 3 очка, но за задание остаётся минимум 3
+    setTaskPoints(Math.max(MIN_TASK_POINTS, taskPoints + (answer.pointsDelta ?? -3)))
+    setLives((current) => Math.max(0, current + (answer.livesDelta ?? -1)))
+  }
+
+  async function handleCheck() {
+    // Защита от двойного клика: иначе можно потерять две жизни за одну ошибку
+    if (checking) return
+    setChecking(true)
+
+    try {
+      if (isCodeTask) {
+        const run = await runPython(code)
+        setRunResult(run)
+
+        // Упавшая программа не может быть верной
+        if (run.error) {
+          applyResult({ correct: false, hint: 'Программа упала с ошибкой — посмотри вывод ниже.' })
+          return
+        }
+
+        applyResult(await checkCodeAnswer(id, task.id, run.output))
+        return
+      }
+
+      applyResult(await checkAnswer(id, task.id, lines))
+    } finally {
+      setChecking(false)
+    }
   }
 
   async function handleRun() {
@@ -143,18 +247,16 @@ function LessonPage() {
       setCode(upcoming.starter ?? '')
       setResult(null)
       setRunResult(null)
-    } else {
-      setFinished(true)
+      return
     }
-  }
 
-  function handleRestart() {
-    setTaskIndex(0)
-    setFinished(false)
-    setResult(null)
-    setRunResult(null)
-    setLines(lesson.tasks[0].lines ?? [])
-    setCode(lesson.tasks[0].starter ?? '')
+    // Урок без единой ошибки получает бонус
+    const bonus = mistakes === 0 ? NO_MISTAKE_BONUS : 0
+    const finalScore = earned + bonus
+
+    setEarned(finalScore)
+    setFinished(true)
+    saveProgress(id, finalScore, mistakes)
   }
 
   if (isLoading) {
@@ -178,40 +280,77 @@ function LessonPage() {
   }
 
   if (finished) {
+    const best = getProgress(id)?.best ?? earned
+    const noMistakes = mistakes === 0
+
     return (
       <Shell>
-        <h1 className="text-3xl">Урок пройден</h1>
-        <p className="mt-2 text-sm text-muted">
-          Все {lesson.tasks.length} задания выполнены. Очки и жизни подключим следующим шагом.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleRestart}
-            className="rounded-pill bg-ink px-5 py-2.5 text-sm font-medium text-white"
-          >
-            Повторить урок
-          </button>
-          <Link
-            to="/python"
-            className="rounded-pill border border-line bg-surface px-5 py-2.5 text-sm font-medium"
-          >
-            К карте курса
-          </Link>
+        <div className="animate-rise rounded-card border border-line bg-surface p-6 shadow-card">
+          <p className="text-xs font-medium tracking-wide text-muted uppercase">Урок пройден</p>
+          <h1 className="mt-1 text-3xl">{lesson.title}</h1>
+
+          <div className="mt-6 grid grid-cols-3 gap-2 text-center">
+            <Stat value={earned} label="очков" />
+            <Stat value={mistakes} label="ошибок" />
+            <Stat value={`${lives}/${START_LIVES}`} label="жизней" />
+          </div>
+
+          {noMistakes && (
+            <p className="mt-4 rounded-xl bg-success/10 px-3 py-2 text-sm text-ink-soft">
+              Без ошибок — бонус +{NO_MISTAKE_BONUS} очков.
+            </p>
+          )}
+
+          <p className="mt-4 text-sm text-muted">
+            Лучший результат урока: {best} {plural(Math.abs(best), 'очко', 'очка', 'очков')}
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={startOver}
+              className="rounded-pill bg-ink px-5 py-2.5 text-sm font-medium text-white"
+            >
+              Повторить урок
+            </button>
+            <Link
+              to="/python"
+              onClick={() => clearRun(id)}
+              className="rounded-pill border border-line bg-surface px-5 py-2.5 text-sm font-medium"
+            >
+              К карте курса
+            </Link>
+          </div>
         </div>
       </Shell>
     )
   }
 
   const progress = (taskIndex / lesson.tasks.length) * 100
+  // Минус за ошибку виден сразу, а верный ответ возвращает +10
+  const score = earned + (taskPoints === START_TASK_POINTS ? 0 : taskPoints - START_TASK_POINTS)
+  const outOfLives = lives === 0
 
   return (
     <Shell>
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="text-sm text-muted">{lesson.title}</p>
-        <p className="text-sm text-muted">
-          Задание {taskIndex + 1} из {lesson.tasks.length}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm text-muted">{lesson.title}</p>
+          <p className="mt-0.5 text-sm text-muted">
+            Задание {taskIndex + 1} из {lesson.tasks.length}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1" aria-label={`Жизни: ${lives} из ${START_LIVES}`}>
+            {Array.from({ length: START_LIVES }, (_, index) => (
+              <Heart key={index} filled={index < lives} />
+            ))}
+          </div>
+          <p className="text-sm font-medium tabular-nums">
+            {score} {plural(Math.abs(score), 'очко', 'очка', 'очков')}
+          </p>
+        </div>
       </div>
 
       <div className="mt-2 h-1.5 rounded-full bg-line">
@@ -342,34 +481,76 @@ function LessonPage() {
               : 'animate-rise mt-5 rounded-xl border border-accent/40 bg-accent-soft p-4'
           }
         >
-          <p className="font-medium">{result.correct ? 'Верно!' : 'Пока неверно'}</p>
+          <p className="font-medium">
+            {result.correct ? 'Верно!' : outOfLives ? 'Жизни закончились' : 'Пока неверно'}
+          </p>
           <p className="mt-1 text-sm text-ink-soft">
             {result.correct ? result.explanation : result.hint}
           </p>
+          {outOfLives && (
+            <p className="mt-1 text-sm text-ink-soft">
+              Попытка обнулилась: очки и жизни начнутся заново.
+            </p>
+          )}
           <button
             type="button"
-            onClick={result.correct ? handleNext : () => setResult(null)}
+            onClick={result.correct ? handleNext : outOfLives ? startOver : () => setResult(null)}
             className="mt-3 rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white"
           >
             {result.correct
-              ? taskIndex + 1 < lesson.tasks.length
-                ? 'Дальше'
-                : 'Завершить урок'
-              : 'Попробовать снова'}
+              ? isLastTask
+                ? 'Завершить урок'
+                : 'Дальше'
+              : outOfLives
+                ? 'Начать заново'
+                : 'Попробовать снова'}
           </button>
         </div>
       ) : (
         <button
           type="button"
           onClick={handleCheck}
-          disabled={running || (isCodeTask && runtimeStatus !== 'ready')}
+          disabled={checking || running || (isCodeTask && runtimeStatus !== 'ready')}
           className="mt-5 w-full rounded-pill bg-ink px-5 py-3 text-sm font-medium text-white transition disabled:opacity-40"
         >
-          Проверить
+          {checking ? 'Проверяем…' : 'Проверить'}
         </button>
       )}
     </Shell>
   )
+}
+
+function Heart({ filled }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={filled ? 'size-5 text-accent' : 'size-5 text-line'}
+    >
+      <path
+        fill="currentColor"
+        d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+      />
+    </svg>
+  )
+}
+
+function Stat({ value, label }) {
+  return (
+    <div className="rounded-xl bg-paper px-3 py-3">
+      <p className="text-2xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-0.5 text-xs text-muted">{label}</p>
+    </div>
+  )
+}
+
+function plural(count, one, few, many) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
 }
 
 function Shell({ children }) {
