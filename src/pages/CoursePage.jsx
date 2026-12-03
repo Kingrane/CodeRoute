@@ -56,7 +56,7 @@ function CoursePage() {
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Все уроки</h1>
             <p className="text-sm text-neutral-500">
-              {lessons.length} уроков по 5–10 минут
+              {lessons.length} уроков по 10–15 минут
             </p>
           </div>
 
