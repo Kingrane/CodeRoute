@@ -6,4 +6,9 @@ public interface ILessonsService
 {
     CourseDto GetCourse();
     LessonDetailsDto? GetLesson(Guid id);
+
+    LessonCheckResponseDto? CheckTask(
+        Guid lessonId,
+        Guid taskId,
+        IReadOnlyList<string> lines);
 }

@@ -37,6 +37,46 @@ public sealed class LessonService(ILessonsRepository repository) : ILessonsServi
         return new LessonDetailsDto(lesson.Id, lesson.Order, lesson.Title, tasks);
     }
 
+public LessonCheckResponseDto? CheckTask(
+    Guid lessonId,
+    Guid taskId,
+    IReadOnlyList<string> lines)
+{
+    var lesson = repository.GetById(lessonId);
+
+    if (lesson is null)
+    {
+        return null;
+    }
+
+    var task = lesson.Tasks.FirstOrDefault(
+        task => task.Id == taskId);
+
+    if (task is null)
+    {
+        return null;
+    }
+
+    var correct = task.Solution.SequenceEqual(lines);
+
+    if (correct)
+    {
+        return new LessonCheckResponseDto(
+            true,
+            null,
+            task.Explanation,
+            10,
+            0);
+    }
+
+    return new LessonCheckResponseDto(
+        false,
+        task.Hint,
+        null,
+        -3,
+        -1);
+}
+
     private static List<string> Shuffle(IReadOnlyList<string> lines)
     {
         var result = lines.ToList();
