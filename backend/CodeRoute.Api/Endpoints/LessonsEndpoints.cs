@@ -21,22 +21,24 @@ public static class LessonsEndpoints
             return Results.Ok(lesson);
         });
 
-app.MapPost("/lessons/{id}/check",
-    (string id, LessonCheckRequestDto request, ILessonsService lessons) =>
-{
-    var result = lessons.CheckTask(
-        id,
-        request.TaskId,
-        request.Lines);
+        app.MapPost("/lessons/{id}/check",
+            (string id, LessonCheckRequestDto? request, ILessonsService lessons) =>
+            {
+                if (request?.Lines is null)
+                {
+                    return Results.BadRequest(new { error = "Список строк не передан" });
+                }
 
-    if (result is null)
-    {
-        return Results.NotFound(
-            new { error = "Урок или задание не найдено" });
-    }
+                var result = lessons.CheckTask(id, request.TaskId, request.Lines);
 
-    return Results.Ok(result);
-});
+                if (result is null)
+                {
+                    return Results.NotFound(
+                        new { error = "Урок или задание не найдено" });
+                }
+
+                return Results.Ok(result);
+            });
 
         return app;
     }

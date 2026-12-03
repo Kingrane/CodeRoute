@@ -106,6 +106,13 @@ public sealed class LessonsRepository : ILessonsRepository
             }
 
             lesson.Tasks ??= [];
+
+            // защита от "solution": null в контенте
+            foreach (var task in lesson.Tasks)
+            {
+                task.Solution ??= [];
+            }
+
             filesById[lesson.Id] = file;
             lessons.Add(lesson);
         }
