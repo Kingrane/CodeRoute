@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+.vscode
+.playwright-mcp
+tasks
+assets
+**/bin
+**/obj
+*.png
