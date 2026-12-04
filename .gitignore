@@ -20,7 +20,6 @@ dist-ssr
 *.suo
 *.ntvs*
 *.njsproj
-*.sln
 *.sw?
 
 DESIGN.md
@@ -35,3 +34,8 @@ assets/_frames/
 assets/coderoute.html
 assets/render.py
 assets/coderoute-showreel.mp4
+
+# .NET
+bin/
+obj/
+*.user
