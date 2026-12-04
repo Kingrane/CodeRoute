@@ -55,7 +55,8 @@ async function request(path, options) {
   return response.json()
 }
 
-// Список уроков для карты: моки, но готовые уроки берём из content/ или API
+// Список уроков для карты: моки, но готовые уроки берём из content/ или API.
+// available: false — урока ещё нет, карточка не ведёт в пустоту.
 export async function getCourse() {
   if (!USE_MOCKS) {
     const data = await request('/api/courses/python')
@@ -64,8 +65,13 @@ export async function getCourse() {
 
     return {
       lessons: [
-        ...courseMock.lessons.map((mock) => cards.get(mock.id) ?? mock),
-        ...[...cards.values()].filter((card) => !mockIds.has(card.id)),
+        ...courseMock.lessons.map((mock) => {
+          const card = cards.get(mock.id)
+          return card ? { ...card, available: true } : { ...mock, available: false }
+        }),
+        ...[...cards.values()]
+          .filter((card) => !mockIds.has(card.id))
+          .map((card) => ({ ...card, available: true })),
       ],
     }
   }
@@ -74,7 +80,7 @@ export async function getCourse() {
 
   const lessons = courseMock.lessons.map((mock) => {
     const real = ready.get(mock.id)
-    if (!real) return mock
+    if (!real) return { ...mock, available: false }
 
     return {
       id: real.id,
@@ -82,16 +88,45 @@ export async function getCourse() {
       title: real.title,
       description: real.description,
       taskCount: real.tasks.length,
+      available: true,
     }
   })
 
   return { lessons }
 }
 
+// В API-режиме сервер пока не знает про задания с кодом: kind пустой,
+// а lines пустые. Метаданные берём из локального content/ по id задания.
+function enrichLesson(lesson) {
+  const local = lessonsById().get(lesson.id)
+  const localTasks = new Map((local?.tasks ?? []).map((task) => [task.id, task]))
+
+  return {
+    ...lesson,
+    tasks: (lesson.tasks ?? []).map((task) => {
+      const source = localTasks.get(task.id)
+      const kind = task.kind === 'code' || source?.kind === 'code' ? 'code' : 'lines'
+
+      if (kind === 'code') {
+        return {
+          id: task.id,
+          kind: 'code',
+          prompt: task.prompt,
+          starter: task.starter ?? source?.starter ?? '',
+          expectedOutput: source?.expectedOutput,
+        }
+      }
+
+      return { ...task, kind: 'lines' }
+    }),
+  }
+}
+
 // Урок с перемешанными строками. Правильного порядка здесь нет.
 export async function getLesson(id) {
   if (!USE_MOCKS) {
-    return request(`/api/lessons/${encodeURIComponent(id)}`)
+    const data = await request(`/api/lessons/${encodeURIComponent(id)}`)
+    return data ? enrichLesson(data) : null
   }
 
   const lesson = lessonsById().get(id)
@@ -135,8 +170,14 @@ function normalizeOutput(text) {
 export async function checkCodeAnswer(lessonId, taskId, output) {
   const lesson = lessonsById().get(lessonId)
   const task = lesson?.tasks.find((item) => item.id === taskId)
-  if (!task) {
-    return { correct: false, hint: 'Задание не найдено' }
+  if (!task || typeof task.expectedOutput !== 'string') {
+    // Не наказываем игрока, если метаданных задания почему-то нет
+    return {
+      correct: false,
+      hint: 'Проверка этого задания пока недоступна.',
+      pointsDelta: 0,
+      livesDelta: 0,
+    }
   }
 
   const correct = normalizeOutput(output) === normalizeOutput(task.expectedOutput)

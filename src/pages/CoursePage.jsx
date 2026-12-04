@@ -22,6 +22,8 @@ function CoursePage() {
       .finally(() => setLoading(false))
   }, [])
 
+  const readyCount = lessons.filter((lesson) => lesson.available !== false).length
+
   return (
     <div className="min-h-svh bg-paper text-ink">
       <AppHeader />
@@ -56,7 +58,9 @@ function CoursePage() {
           <div>
             <h1 className="text-xl font-semibold tracking-tight">Все уроки</h1>
             <p className="text-sm text-neutral-500">
-              {lessons.length} уроков по 10–15 минут
+              {readyCount === lessons.length
+                ? `${lessons.length} уроков по 10–15 минут`
+                : `Готово уроков: ${readyCount} из ${lessons.length}`}
             </p>
           </div>
 
@@ -82,6 +86,7 @@ function CoursePage() {
 
 function LessonCard({ lesson }) {
   const progress = getProgress(lesson.id)
+  const soon = lesson.available === false
 
   return (
     <article className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4">
@@ -89,7 +94,9 @@ function LessonCard({ lesson }) {
         <span className="grid size-8 place-items-center rounded-lg bg-paper text-sm font-medium">
           {lesson.order}
         </span>
-        {progress ? (
+        {soon ? (
+          <span className="text-xs text-neutral-400">скоро</span>
+        ) : progress ? (
           <span className="text-xs font-medium text-success">✓ пройден</span>
         ) : (
           <span className="text-xs text-neutral-400">заданий: {lesson.taskCount}</span>
@@ -105,16 +112,22 @@ function LessonCard({ lesson }) {
         <div className="h-1 rounded-full bg-neutral-100">
           <div
             className="h-full rounded-full bg-ink"
-            style={{ width: progress ? '100%' : '0%' }}
+            style={{ width: progress && !soon ? '100%' : '0%' }}
           />
         </div>
 
-        <Link
-          to={`/lesson/${lesson.id}`}
-          className="block rounded-lg bg-ink px-4 py-1.5 text-center text-sm font-medium text-white"
-        >
-          {progress ? 'Повторить' : 'Начать'}
-        </Link>
+        {soon ? (
+          <span className="block rounded-lg bg-neutral-100 px-4 py-1.5 text-center text-sm font-medium text-neutral-400">
+            Скоро
+          </span>
+        ) : (
+          <Link
+            to={`/lesson/${lesson.id}`}
+            className="block rounded-lg bg-ink px-4 py-1.5 text-center text-sm font-medium text-white"
+          >
+            {progress ? 'Повторить' : 'Начать'}
+          </Link>
+        )}
       </div>
     </article>
   )
