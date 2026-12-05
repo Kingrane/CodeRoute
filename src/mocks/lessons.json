@@ -34,6 +34,13 @@
       "title": "Списки",
       "description": "list, индексы, срезы, циклы",
       "taskCount": 20
+    },
+    {
+      "id": "lesson-06",
+      "order": 6,
+      "title": "Тестовый урок",
+      "description": "Тестовый урок: 2 задания",
+      "taskCount": 2
     }
   ]
 }
