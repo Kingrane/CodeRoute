@@ -116,19 +116,19 @@ function Languages() {
 
 function HomePage() {
   return (
-    <div className="min-h-svh bg-paper bg-size-[18px_18px] px-4 pt-4 text-ink sm:px-8 sm:pt-6" style={{ backgroundImage: 'radial-gradient(circle, color-mix(in srgb, var(--color-ink) 14%, transparent) 1px, transparent 1px)' }}>
+    <div className="min-h-svh animate-rise bg-paper bg-size-[18px_18px] px-4 pt-4 text-ink sm:px-8 sm:pt-6" style={{ backgroundImage: 'radial-gradient(circle, color-mix(in srgb, var(--color-ink) 14%, transparent) 1px, transparent 1px)' }}>
       <div className="mx-auto max-w-7xl">
         <header className="flex items-center justify-between gap-3 rounded-full bg-white px-3 py-2 shadow-sm sm:px-5 sm:py-3">
           <Logo />
           <nav aria-label="Основная навигация">
-            <Link to="/python" className={`${button} group border border-ink text-sm hover:bg-paper`}>
-              Уроки <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            <Link to="/courses" className={`${button} group border border-ink text-sm hover:bg-paper`}>
+              Курсы <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </nav>
         </header>
 
         <main>
-          <section aria-labelledby="home-title" className="animate-rise px-1 pt-16 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28">
+          <section aria-labelledby="home-title" className="px-1 pt-16 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28">
             <h1 id="home-title" className="text-[clamp(2rem,7.8vw,5.75rem)] leading-[1.05] font-black tracking-tight">
               Собери свой<br />
               первый код{' '}
@@ -138,7 +138,7 @@ function HomePage() {
               Практикуй программирование в коротких уроках: переставляй строки, проверяй решение и разбирай ошибки.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-2.5">
-              <Link to="/python" className={`${button} group bg-accent text-ink hover:bg-accent/80`}>
+              <Link to="/courses" className={`${button} group bg-accent text-ink hover:bg-accent/80`}>
                 К урокам <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
               <a href="#how-it-works" className={`${button} bg-ink text-white hover:bg-ink/85`}>

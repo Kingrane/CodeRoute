@@ -9,7 +9,7 @@ function AppHeader() {
           CodeRoute
         </Link>
 
-        <nav className="flex items-center gap-1 rounded-lg bg-paper p-0.5 text-sm">
+        <nav className="hidden items-center gap-1 rounded-lg bg-paper p-0.5 text-sm sm:flex">
           <Link to="/python" className="rounded-md bg-white px-3 py-1 font-medium shadow-sm">
             Все уроки
           </Link>
@@ -25,14 +25,14 @@ function AppHeader() {
         <div className="ml-auto flex items-center gap-1.5 text-sm">
           <button
             type="button"
-            className="rounded-lg px-3 py-1.5 text-neutral-600"
+            className="hidden rounded-lg px-3 py-1.5 text-neutral-600 sm:block"
             title="Появится на финале"
           >
             Войти
           </button>
           <button
             type="button"
-            className="rounded-lg bg-ink px-3.5 py-1.5 font-medium text-white"
+            className="rounded-lg bg-ink px-3 py-1.5 font-medium text-white sm:px-3.5"
             title="Появится на финале"
           >
             Регистрация

@@ -5,7 +5,7 @@ import { getCourse } from '../lib/api.js'
 import { getProgress } from '../lib/progress.js'
 
 const rowBase =
-  'flex items-center gap-3 rounded-xl border p-4 transition sm:gap-4 sm:p-5'
+  'flex items-center gap-3 rounded-2xl border p-4 transition sm:gap-4 sm:p-5'
 
 function ArrowRight({ className = 'size-5' }) {
   return (
@@ -54,12 +54,32 @@ function CoursePage() {
     : 0
 
   return (
-    <div className="min-h-svh bg-paper text-ink">
+    <div className="min-h-svh animate-rise bg-paper text-ink">
       <AppHeader />
 
       {/* тёмный блок: курс и прогресс */}
       <section className="bg-ink px-4 py-12 text-white">
         <div className="mx-auto max-w-5xl">
+          <Link
+            to="/courses"
+            className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-white"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="size-4"
+            >
+              <path d="M19 12H5" />
+              <path d="m11 18-6-6 6-6" />
+            </svg>
+            Все курсы
+          </Link>
+
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             Python с нуля
           </h1>

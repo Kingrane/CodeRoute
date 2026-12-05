@@ -555,7 +555,7 @@ function plural(count, one, few, many) {
 
 function Shell({ children }) {
   return (
-    <div className="min-h-svh bg-paper text-ink">
+    <div className="min-h-svh animate-rise bg-paper text-ink">
       <AppHeader />
 
       <main className="mx-auto w-full max-w-3xl px-4 py-8">
