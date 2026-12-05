@@ -4,13 +4,26 @@ import AppHeader from '../components/AppHeader.jsx'
 import { getCourse } from '../lib/api.js'
 import { getProgress } from '../lib/progress.js'
 
-const sections = [
-  { title: 'Все', active: true },
-  { title: 'Python' },
-  { title: 'JavaScript', soon: true },
-  { title: 'SQL', soon: true },
-  { title: 'C#', soon: true },
-]
+const rowBase =
+  'flex items-center gap-3 rounded-xl border p-4 transition sm:gap-4 sm:p-5'
+
+function ArrowRight({ className = 'size-5' }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  )
+}
 
 function CoursePage() {
   const [lessons, setLessons] = useState([])
@@ -18,118 +31,154 @@ function CoursePage() {
 
   useEffect(() => {
     getCourse()
-      .then((data) => setLessons(data.lessons))
+      .then((data) => setLessons(data.lessons ?? []))
       .finally(() => setLoading(false))
   }, [])
 
-  const readyCount = lessons.filter((lesson) => lesson.available !== false).length
+  if (loading) {
+    return (
+      <div className="min-h-svh bg-paper text-ink">
+        <AppHeader />
+        <p className="p-10 text-center text-sm text-muted">Загрузка…</p>
+      </div>
+    )
+  }
+
+  // «скоро» — урок ещё не написан, карточка не ведёт в пустоту
+  const ready = lessons.filter((lesson) => lesson.available !== false)
+  const totalTasks = ready.reduce((sum, lesson) => sum + (lesson.taskCount ?? 0), 0)
+  const completedCount = ready.filter((lesson) => getProgress(lesson.id)).length
+  const nextLesson = ready.find((lesson) => !getProgress(lesson.id))
+  const progressPercent = ready.length
+    ? Math.round((completedCount / ready.length) * 100)
+    : 0
 
   return (
     <div className="min-h-svh bg-paper text-ink">
       <AppHeader />
 
-      <div className="grid w-full max-w-7xl gap-5 px-4 py-6 lg:grid-cols-[150px_1fr]">
-        {/* слева: разделы */}
-        <aside className="hidden lg:block">
-          <p className="mb-2 px-3 text-xs font-medium tracking-wide text-neutral-400 uppercase">
-            Разделы
+      {/* тёмный блок: курс и прогресс */}
+      <section className="bg-ink px-4 py-12 text-white">
+        <div className="mx-auto max-w-5xl">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Python с нуля
+          </h1>
+          <p className="mt-2 text-white/60">
+            Готово уроков: {ready.length} из {lessons.length} · {totalTasks} заданий
           </p>
 
-          <ul className="space-y-0.5 text-sm">
-            {sections.map((section) => (
-              <li key={section.title}>
-                <span
-                  className={
-                    section.active
-                      ? 'flex items-center justify-between rounded-lg bg-white px-3 py-1.5 font-medium'
-                      : 'flex items-center justify-between rounded-lg px-3 py-1.5 text-neutral-400'
-                  }
-                >
-                  {section.title}
-                  {section.soon && <span className="text-xs">скоро</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </aside>
-
-        {/* карточки уроков */}
-        <section className="space-y-4">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">Все уроки</h1>
-            <p className="text-sm text-neutral-500">
-              {readyCount === lessons.length
-                ? `${lessons.length} уроков по 10–15 минут`
-                : `Готово уроков: ${readyCount} из ${lessons.length}`}
-            </p>
-          </div>
-
-          {loading ? (
-            <p className="text-sm text-neutral-500">Загрузка...</p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {lessons.map((lesson) => (
-                <LessonCard key={lesson.id} lesson={lesson} />
-              ))}
-
-              <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 p-4 text-center text-sm text-neutral-400">
-                <span className="font-medium text-neutral-500">Дальше</span>
-                Новые уроки появятся позже
-              </div>
+          <div className="mt-8 max-w-2xl rounded-2xl bg-white/5 p-6 ring-1 ring-white/10">
+            <div className="mb-3 flex items-center justify-between text-sm font-medium text-white/80">
+              <span>
+                Пройдено {completedCount} из {ready.length}
+              </span>
+              <span>{progressPercent}%</span>
             </div>
-          )}
-        </section>
-      </div>
-    </div>
-  )
-}
+            <div className="mb-5 h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-accent transition-all"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
 
-function LessonCard({ lesson }) {
-  const progress = getProgress(lesson.id)
-  const soon = lesson.available === false
-
-  return (
-    <article className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4">
-      <div className="flex items-center justify-between">
-        <span className="grid size-8 place-items-center rounded-lg bg-paper text-sm font-medium">
-          {lesson.order}
-        </span>
-        {soon ? (
-          <span className="text-xs text-neutral-400">скоро</span>
-        ) : progress ? (
-          <span className="text-xs font-medium text-success">✓ пройден</span>
-        ) : (
-          <span className="text-xs text-neutral-400">заданий: {lesson.taskCount}</span>
-        )}
-      </div>
-
-      <div className="space-y-0.5">
-        <h2 className="font-medium">{lesson.title}</h2>
-        <p className="text-sm text-neutral-500">{lesson.description}</p>
-      </div>
-
-      <div className="mt-auto space-y-2.5">
-        <div className="h-1 rounded-full bg-neutral-100">
-          <div
-            className="h-full rounded-full bg-ink"
-            style={{ width: progress && !soon ? '100%' : '0%' }}
-          />
+            {nextLesson ? (
+              <Link
+                to={`/lesson/${nextLesson.id}`}
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 font-semibold text-ink transition hover:bg-white/85 active:scale-[0.98]"
+              >
+                {completedCount ? 'Продолжить' : 'Начать'} <ArrowRight className="size-4" />
+              </Link>
+            ) : (
+              <p className="text-sm text-white/60">
+                {ready.length ? 'Все доступные уроки пройдены' : 'Уроки скоро появятся'}
+              </p>
+            )}
+          </div>
         </div>
+      </section>
 
-        {soon ? (
-          <span className="block rounded-lg bg-neutral-100 px-4 py-1.5 text-center text-sm font-medium text-neutral-400">
-            Скоро
-          </span>
-        ) : (
-          <Link
-            to={`/lesson/${lesson.id}`}
-            className="block rounded-lg bg-ink px-4 py-1.5 text-center text-sm font-medium text-white"
-          >
-            {progress ? 'Повторить' : 'Начать'}
-          </Link>
-        )}
-      </div>
-    </article>
+      {/* маршрут: строки ведут в урок, недоступные — «скоро» */}
+      <section className="mx-auto max-w-5xl px-4 py-12">
+        <h2 className="mb-6 text-2xl font-bold">Твой маршрут</h2>
+
+        <ol className="flex flex-col gap-3">
+          {lessons.map((lesson, index) => {
+            const soon = lesson.available === false
+            const progress = soon ? null : getProgress(lesson.id)
+            const isNext = lesson.id === nextLesson?.id
+
+            let status = 'Доступен'
+            let rowStyle = 'border-line bg-white hover:-translate-y-0.5 hover:shadow-md'
+            let badgeStyle = 'bg-paper text-muted'
+            let iconStyle = 'bg-paper text-muted'
+
+            if (soon) {
+              status = 'Скоро'
+              rowStyle = 'border-line bg-paper opacity-70'
+              badgeStyle = 'bg-line text-muted'
+              iconStyle = 'bg-line text-muted'
+            } else if (progress) {
+              status = 'Пройден'
+              rowStyle = 'border-success/30 bg-white'
+              badgeStyle = 'bg-success/10 text-success'
+              iconStyle = 'bg-success/10 text-success'
+            } else if (isNext) {
+              status = 'Следующий'
+              rowStyle = 'border-ink bg-white shadow-md ring-1 ring-ink'
+              badgeStyle = 'bg-accent/15 text-ink'
+              iconStyle = 'bg-accent/15 text-ink'
+            }
+
+            const body = (
+              <>
+                <span
+                  className={`grid size-10 shrink-0 place-items-center rounded-lg font-mono text-lg font-bold ${iconStyle}`}
+                >
+                  {lesson.order ?? index + 1}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-xs font-semibold tracking-wide text-muted uppercase">
+                      Урок {lesson.order ?? index + 1}
+                    </span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}>
+                      {status}
+                    </span>
+                  </div>
+                  <h3 className={`truncate text-lg font-bold ${soon ? 'text-muted' : ''}`}>
+                    {lesson.title}
+                  </h3>
+                  <p className="truncate text-sm text-muted">
+                    {lesson.description}
+                    {!soon && lesson.taskCount ? ` · ${lesson.taskCount} заданий` : ''}
+                  </p>
+                </div>
+
+                {!soon && <ArrowRight className="size-5 shrink-0 text-muted" />}
+              </>
+            )
+
+            return (
+              <li key={lesson.id}>
+                {soon ? (
+                  <div className={`${rowBase} ${rowStyle}`} aria-disabled="true">
+                    {body}
+                  </div>
+                ) : (
+                  <Link
+                    to={`/lesson/${lesson.id}`}
+                    className={`${rowBase} ${rowStyle} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
+                  >
+                    {body}
+                  </Link>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </section>
+    </div>
   )
 }
 

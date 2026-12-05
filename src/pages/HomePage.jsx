@@ -3,12 +3,30 @@ import { Link } from 'react-router-dom'
 const lessons = ['Первый вывод', 'Числа и f-строки', 'Ветвления']
 const program = ['number = 4', 'result = number * 2', 'print(result)']
 const row = 'rounded-lg px-3 py-2 text-sm sm:text-base'
-const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4'
+const button = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold transition duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4'
+
+function ArrowUpRight({ className = 'size-4' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </svg>
+  )
+}
+
+function ArrowRight({ className = 'size-4' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  )
+}
 
 function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
-      <img className="rounded-xl bg-accent/25 p-0.5" src="/logo.svg" alt="" width="38" height="38" />
+      <img className="shrink-0" src="/logo.svg" alt="" width="38" height="38" />
       CodeRoute
     </span>
   )
@@ -74,13 +92,13 @@ function Languages() {
 
   return (
     <section aria-labelledby="languages-title" className="py-16 sm:py-24">
-      <h2 id="languages-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">Языки программирования</h2>
+      <h2 id="languages-title" className="text-[clamp(1.25rem,6.2vw,2.25rem)] font-extrabold tracking-tight break-words">Языки программирования</h2>
       <p className="mt-3 mb-7 text-ink/75">Начни с Python. Курсы по JavaScript и SQL появятся позже.</p>
       <ul className="grid gap-4 sm:grid-cols-3">
         <li>
-          <Link to="/python" className={`${card} border-accent bg-accent/10 transition-colors hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-4`}>
+          <Link to="/python" className={`${card} group border-accent bg-accent/10 transition duration-200 hover:-translate-y-1 hover:bg-accent/20 hover:shadow-md active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-4`}>
             <span className="flex items-center justify-between gap-3 text-2xl font-bold">
-              Python <span aria-hidden="true">↗</span>
+              Python <ArrowUpRight className="size-6 transition-transform duration-200 group-hover:-translate-y-1 group-hover:translate-x-1" />
             </span>
             <span className="text-sm font-semibold">Доступен</span>
           </Link>
@@ -103,14 +121,14 @@ function HomePage() {
         <header className="flex items-center justify-between gap-3 rounded-full bg-white px-3 py-2 shadow-sm sm:px-5 sm:py-3">
           <Logo />
           <nav aria-label="Основная навигация">
-            <Link to="/courses" className={`${button} border border-ink text-sm hover:bg-paper`}>
-              Курсы <span aria-hidden="true">↗</span>
+            <Link to="/python" className={`${button} group border border-ink text-sm hover:bg-paper`}>
+              Уроки <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </nav>
         </header>
 
         <main>
-          <section aria-labelledby="home-title" className="px-1 pt-16 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28">
+          <section aria-labelledby="home-title" className="animate-rise px-1 pt-16 pb-12 text-center sm:pt-24 sm:pb-16 lg:pt-28">
             <h1 id="home-title" className="text-[clamp(2rem,7.8vw,5.75rem)] leading-[1.05] font-black tracking-tight">
               Собери свой<br />
               первый код{' '}
@@ -120,8 +138,8 @@ function HomePage() {
               Практикуй программирование в коротких уроках: переставляй строки, проверяй решение и разбирай ошибки.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-2.5">
-              <Link to="/courses" className={`${button} bg-accent text-ink hover:bg-accent/80`}>
-                К урокам <span aria-hidden="true">→</span>
+              <Link to="/python" className={`${button} group bg-accent text-ink hover:bg-accent/80`}>
+                К урокам <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
               <a href="#how-it-works" className={`${button} bg-ink text-white hover:bg-ink/85`}>
                 Как это работает
