@@ -7,6 +7,8 @@ namespace CodeRoute.Data;
 public sealed class LessonsRepository : ILessonsRepository
 {
     private const string CourseFileName = "course.json";
+    private const string LinesKind = "lines";
+    private const string CodeKind = "code";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -106,17 +108,60 @@ public sealed class LessonsRepository : ILessonsRepository
             }
 
             lesson.Tasks ??= [];
-
-            // защита от "solution": null в контенте
-            foreach (var task in lesson.Tasks)
-            {
-                task.Solution ??= [];
-            }
+            NormalizeTasks(lesson.Tasks, file);
 
             filesById[lesson.Id] = file;
             lessons.Add(lesson);
         }
 
         return lessons.OrderBy(lesson => lesson.Order).ToList();
+    }
+
+    private static void NormalizeTasks(List<LessonTask> tasks, string file)
+    {
+        foreach (var task in tasks)
+        {
+            NormalizeTask(task, file);
+        }
+    }
+
+    private static void NormalizeTask(LessonTask task, string file)
+    {
+        // JSON может прислать null поверх значения по умолчанию
+        task.Kind = string.IsNullOrWhiteSpace(task.Kind)
+            ? LinesKind
+            : task.Kind.Trim().ToLowerInvariant();
+
+        switch (task.Kind)
+        {
+            case LinesKind:
+                task.Solution ??= [];
+                if (task.Solution.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"В файле '{file}' у задания {task.Id} нет solution — он обязателен для kind \"lines\".");
+                }
+
+                // для сборки строк эти поля не нужны
+                task.Starter = string.Empty;
+                task.ExpectedOutput = string.Empty;
+                break;
+
+            case CodeKind:
+                if (string.IsNullOrEmpty(task.ExpectedOutput))
+                {
+                    throw new InvalidOperationException(
+                        $"В файле '{file}' у задания {task.Id} нет expectedOutput — он обязателен для kind \"code\".");
+                }
+
+                // для заданий с кодом строки не используются
+                task.Solution = [];
+                task.Starter ??= string.Empty;
+                break;
+
+            default:
+                throw new InvalidOperationException(
+                    $"В файле '{file}' у задания {task.Id} неизвестный kind \"{task.Kind}\": допустимы \"lines\" и \"code\".");
+        }
     }
 }
