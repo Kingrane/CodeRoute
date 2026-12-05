@@ -1,5 +1,6 @@
 using CodeRoute.Application.Dtos;
 using CodeRoute.Application.Interfaces;
+using CodeRoute.Core.Models;
 
 namespace CodeRoute.Application.Services;
 
@@ -28,14 +29,17 @@ public sealed class LessonService(ILessonsRepository repository) : ILessonsServi
         }
 
         var tasks = lesson.Tasks
-            .Select(task => new LessonTaskDto(
-                task.Id,
-                task.Prompt,
-                Shuffle(task.Solution)))
+            .Select(ToTaskDto)
             .ToList();
 
         return new LessonDetailsDto(lesson.Id, lesson.Order, lesson.Title, tasks);
     }
+
+    private static LessonTaskDto ToTaskDto(LessonTask task) =>
+        task.Kind == "code"
+            // expectedOutput наружу не отдаём
+            ? new LessonTaskDto(task.Id, "code", task.Prompt, task.Starter, null)
+            : new LessonTaskDto(task.Id, "lines", task.Prompt, null, Shuffle(task.Solution));
 
 public LessonCheckResponseDto? CheckTask(
     string lessonId,

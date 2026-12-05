@@ -8,5 +8,7 @@ public sealed record LessonDetailsDto(
 
 public sealed record LessonTaskDto(
     string Id,
+    string Kind,
     string Prompt,
-    IReadOnlyList<string> Lines);
+    string? Starter,
+    IReadOnlyList<string>? Lines);
