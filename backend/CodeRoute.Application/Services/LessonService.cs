@@ -1,5 +1,6 @@
 using CodeRoute.Application.Dtos;
 using CodeRoute.Application.Interfaces;
+using CodeRoute.Application.Models;
 using CodeRoute.Core.Models;
 
 namespace CodeRoute.Application.Services;
@@ -41,45 +42,54 @@ public sealed class LessonService(ILessonsRepository repository) : ILessonsServi
             ? new LessonTaskDto(task.Id, "code", task.Prompt, task.Starter, null)
             : new LessonTaskDto(task.Id, "lines", task.Prompt, null, Shuffle(task.Solution));
 
-public LessonCheckResponseDto? CheckTask(
-    string lessonId,
-    string taskId,
-    IReadOnlyList<string> lines)
-{
-    var lesson = repository.GetById(lessonId);
-
-    if (lesson is null)
+    public CheckTaskResult CheckTask(
+        string lessonId,
+        string taskId,
+        IReadOnlyList<string>? lines,
+        string? output)
     {
-        return null;
+        var lesson = repository.GetById(lessonId);
+        if (lesson is null)
+        {
+            return CheckTaskResult.NotFound();
+        }
+
+        var task = lesson.Tasks.FirstOrDefault(task => task.Id == taskId);
+        if (task is null)
+        {
+            return CheckTaskResult.NotFound();
+        }
+
+        if (task.Kind == "code")
+        {
+            if (output is null)
+            {
+                return CheckTaskResult.BadRequest("Вывод программы не передан");
+            }
+
+            var outputMatches = NormalizeOutput(output) == NormalizeOutput(task.ExpectedOutput);
+            return BuildResult(outputMatches, task);
+        }
+
+        if (lines is null)
+        {
+            return CheckTaskResult.BadRequest("Список строк не передан");
+        }
+
+        return BuildResult(task.Solution.SequenceEqual(lines), task);
     }
 
-    var task = lesson.Tasks.FirstOrDefault(
-        task => task.Id == taskId);
+    private static CheckTaskResult BuildResult(bool correct, LessonTask task) =>
+        CheckTaskResult.Ok(new LessonCheckResponseDto(
+            correct,
+            correct ? null : task.Hint,
+            correct ? task.Explanation : null,
+            correct ? 10 : -3,
+            correct ? 0 : -1));
 
-    if (task is null)
-    {
-        return null;
-    }
-
-    var correct = task.Solution.SequenceEqual(lines);
-
-    if (correct)
-    {
-        return new LessonCheckResponseDto(
-            true,
-            null,
-            task.Explanation,
-            10,
-            0);
-    }
-
-    return new LessonCheckResponseDto(
-        false,
-        task.Hint,
-        null,
-        -3,
-        -1);
-}
+    // CRLF и хвостовые пробелы не считаем различием, как и фронтенд
+    private static string NormalizeOutput(string text) =>
+        text.Replace("\r\n", "\n").TrimEnd();
 
     private static List<string> Shuffle(IReadOnlyList<string> lines)
     {

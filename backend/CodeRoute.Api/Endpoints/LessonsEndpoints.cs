@@ -1,5 +1,6 @@
 using CodeRoute.Application.Dtos;
 using CodeRoute.Application.Interfaces;
+using CodeRoute.Application.Models;
 
 namespace CodeRoute.Api.Endpoints;
 
@@ -24,20 +25,21 @@ public static class LessonsEndpoints
         app.MapPost("/lessons/{id}/check",
             (string id, LessonCheckRequestDto? request, ILessonsService lessons) =>
             {
-                if (request?.Lines is null)
+                if (request is null)
                 {
-                    return Results.BadRequest(new { error = "Список строк не передан" });
+                    return Results.BadRequest(new { error = "Тело запроса не передано" });
                 }
 
-                var result = lessons.CheckTask(id, request.TaskId, request.Lines);
+                var result = lessons.CheckTask(id, request.TaskId, request.Lines, request.Output);
 
-                if (result is null)
+                return result.Status switch
                 {
-                    return Results.NotFound(
-                        new { error = "Урок или задание не найдено" });
-                }
-
-                return Results.Ok(result);
+                    CheckTaskStatus.NotFound => Results.NotFound(
+                        new { error = "Урок или задание не найдено" }),
+                    CheckTaskStatus.BadRequest => Results.BadRequest(
+                        new { error = result.Error }),
+                    _ => Results.Ok(result.Response),
+                };
             });
 
         return app;
