@@ -166,8 +166,17 @@ function normalizeOutput(text) {
     .replace(/\s+$/g, '')
 }
 
-// Проверка задания с кодом. Пока на клиенте: бэкенд ещё не умеет output.
+// Проверка задания с кодом. В API-режиме вывод сравнивает сервер.
 export async function checkCodeAnswer(lessonId, taskId, output) {
+  if (!USE_MOCKS) {
+    const answer = await request(`/api/lessons/${encodeURIComponent(lessonId)}/check`, {
+      method: 'POST',
+      body: JSON.stringify({ taskId, output }),
+    })
+
+    return answer ?? { correct: false, hint: 'Задание не найдено' }
+  }
+
   const lesson = lessonsById().get(lessonId)
   const task = lesson?.tasks.find((item) => item.id === taskId)
   if (!task || typeof task.expectedOutput !== 'string') {

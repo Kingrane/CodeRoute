@@ -223,6 +223,9 @@ function LessonPage() {
       }
 
       applyResult(await checkAnswer(id, task.id, lines))
+    } catch {
+      // Сетевой сбой не штрафуем: жизнь и очки не трогаем
+      setResult({ correct: false, hint: 'Не удалось проверить ответ. Попробуй ещё раз.' })
     } finally {
       setChecking(false)
     }
