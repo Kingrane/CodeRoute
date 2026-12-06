@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
+import LessonResultPage from './LessonResultPage.jsx'
 import { checkAnswer, checkCodeAnswer, getLesson } from '../lib/api.js'
 import { preloadPython, runPython } from '../lib/pyodide.js'
 import { clearRun, getProgress, loadRun, saveProgress, saveRun } from '../lib/progress.js'
@@ -12,6 +13,7 @@ const NO_MISTAKE_BONUS = 20
 
 function LessonPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
   const [taskIndex, setTaskIndex] = useState(0)
@@ -284,47 +286,24 @@ function LessonPage() {
 
   if (finished) {
     const best = getProgress(id)?.best ?? earned
-    const noMistakes = mistakes === 0
 
     return (
       <Shell>
-        <div className="animate-rise rounded-card border border-line bg-surface p-6 shadow-card">
-          <p className="text-xs font-medium tracking-wide text-muted uppercase">Урок пройден</p>
-          <h1 className="mt-1 text-3xl">{lesson.title}</h1>
-
-          <div className="mt-6 grid grid-cols-3 gap-2 text-center">
-            <Stat value={earned} label="очков" />
-            <Stat value={mistakes} label="ошибок" />
-            <Stat value={`${lives}/${START_LIVES}`} label="жизней" />
-          </div>
-
-          {noMistakes && (
-            <p className="mt-4 rounded-xl bg-success/10 px-3 py-2 text-sm text-ink-soft">
-              Без ошибок — бонус +{NO_MISTAKE_BONUS} очков.
-            </p>
-          )}
-
-          <p className="mt-4 text-sm text-muted">
-            Лучший результат урока: {best} {plural(Math.abs(best), 'очко', 'очка', 'очков')}
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={startOver}
-              className="rounded-pill bg-ink px-5 py-2.5 text-sm font-medium text-white"
-            >
-              Повторить урок
-            </button>
-            <Link
-              to="/python"
-              onClick={() => clearRun(id)}
-              className="rounded-pill border border-line bg-surface px-5 py-2.5 text-sm font-medium"
-            >
-              К карте курса
-            </Link>
-          </div>
-        </div>
+        <LessonResultPage
+          title={lesson.title}
+          points={earned}
+          mistakes={mistakes}
+          total={lesson.tasks.length}
+          lives={lives}
+          startLives={START_LIVES}
+          best={best}
+          bonus={mistakes === 0 ? NO_MISTAKE_BONUS : 0}
+          onRetry={startOver}
+          onNext={() => {
+            clearRun(id)
+            navigate('/python')
+          }}
+        />
       </Shell>
     )
   }
@@ -535,15 +514,6 @@ function Heart({ filled }) {
         d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
       />
     </svg>
-  )
-}
-
-function Stat({ value, label }) {
-  return (
-    <div className="rounded-xl bg-paper px-3 py-3">
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-0.5 text-xs text-muted">{label}</p>
-    </div>
   )
 }
 
