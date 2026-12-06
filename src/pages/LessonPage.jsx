@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
 import LessonResultPage from './LessonResultPage.jsx'
-import { checkAnswer, checkCodeAnswer, getLesson } from '../lib/api.js'
+import { checkAnswer, checkCodeAnswer, getLesson, getTaskExplanation } from '../lib/api.js'
 import { preloadPython, runPython } from '../lib/pyodide.js'
 import { clearRun, getProgress, loadRun, saveProgress, saveRun } from '../lib/progress.js'
 
@@ -26,6 +26,8 @@ function LessonPage() {
   const [earned, setEarned] = useState(0)
   const [taskPoints, setTaskPoints] = useState(START_TASK_POINTS)
   const [mistakes, setMistakes] = useState(0)
+  // Ошибки на текущем задании: подсказка — с 3-й, пропуск — с 4-й
+  const [taskMistakes, setTaskMistakes] = useState(0)
   // Pyodide: idle — грузится, ready — можно запускать, failed — не доехал
   const [runtimeStatus, setRuntimeStatus] = useState('idle')
   const [runResult, setRunResult] = useState(null)
@@ -48,6 +50,7 @@ function LessonPage() {
       setEarned(0)
       setTaskPoints(START_TASK_POINTS)
       setMistakes(0)
+      setTaskMistakes(0)
     },
     [id],
   )
@@ -81,6 +84,7 @@ function LessonPage() {
         setEarned(saved.earned)
         setTaskPoints(saved.taskPoints)
         setMistakes(saved.mistakes)
+        setTaskMistakes(saved.taskMistakes ?? 0)
         setResult(saved.result ?? null)
         setFinished(Boolean(saved.finished))
       } else {
@@ -114,10 +118,24 @@ function LessonPage() {
       earned,
       taskPoints,
       mistakes,
+      taskMistakes,
       result,
       finished,
     })
-  }, [lesson, id, taskIndex, lines, code, lives, earned, taskPoints, mistakes, result, finished])
+  }, [
+    lesson,
+    id,
+    taskIndex,
+    lines,
+    code,
+    lives,
+    earned,
+    taskPoints,
+    mistakes,
+    taskMistakes,
+    result,
+    finished,
+  ])
 
   const isLoading = loading || (lesson !== null && lesson.id !== id)
   const task = lesson?.tasks[taskIndex]
@@ -199,8 +217,10 @@ function LessonPage() {
     }
 
     setMistakes(mistakes + 1)
+    setTaskMistakes(taskMistakes + 1)
     // Ошибка стоит 3 очка, но за задание остаётся минимум 3
     setTaskPoints(Math.max(MIN_TASK_POINTS, taskPoints + (answer.pointsDelta ?? -3)))
+    // Жизни мягкие: в минус не уходят, но и попытку не обнуляют
     setLives((current) => Math.max(0, current + (answer.livesDelta ?? -1)))
   }
 
@@ -214,9 +234,12 @@ function LessonPage() {
         const run = await runPython(code)
         setRunResult(run)
 
-        // Упавшая программа не может быть верной
+        // Упавшая программа не может быть верной; это не подсказка, показываем сразу
         if (run.error) {
-          applyResult({ correct: false, hint: 'Программа упала с ошибкой — посмотри вывод ниже.' })
+          applyResult({
+            correct: false,
+            feedback: 'Программа упала с ошибкой — посмотри вывод ниже.',
+          })
           return
         }
 
@@ -227,7 +250,7 @@ function LessonPage() {
       applyResult(await checkAnswer(id, task.id, lines))
     } catch {
       // Сетевой сбой не штрафуем: жизнь и очки не трогаем
-      setResult({ correct: false, hint: 'Не удалось проверить ответ. Попробуй ещё раз.' })
+      setResult({ correct: false, feedback: 'Не удалось проверить ответ. Попробуй ещё раз.' })
     } finally {
       setChecking(false)
     }
@@ -252,6 +275,7 @@ function LessonPage() {
       setCode(upcoming.starter ?? '')
       setResult(null)
       setRunResult(null)
+      setTaskMistakes(0)
       return
     }
 
@@ -262,6 +286,16 @@ function LessonPage() {
     setEarned(finalScore)
     setFinished(true)
     saveProgress(id, finalScore, mistakes)
+  }
+
+  // Пропуск: очков за задание не даём, но показываем разбор
+  function handleSkip() {
+    setTaskPoints(START_TASK_POINTS)
+    setResult({
+      correct: false,
+      skipped: true,
+      explanation: getTaskExplanation(id, task.id),
+    })
   }
 
   if (isLoading) {
@@ -311,7 +345,9 @@ function LessonPage() {
   const progress = (taskIndex / lesson.tasks.length) * 100
   // Минус за ошибку виден сразу, а верный ответ возвращает +10
   const score = earned + (taskPoints === START_TASK_POINTS ? 0 : taskPoints - START_TASK_POINTS)
-  const outOfLives = lives === 0
+  // Подсказка — с 3-й ошибки на задании, пропуск — с 4-й
+  const hintVisible = taskMistakes >= 3
+  const canSkip = taskMistakes >= 4
 
   return (
     <Shell>
@@ -464,29 +500,61 @@ function LessonPage() {
           }
         >
           <p className="font-medium">
-            {result.correct ? 'Верно!' : outOfLives ? 'Жизни закончились' : 'Пока неверно'}
+            {result.correct ? 'Верно!' : result.skipped ? 'Задание пропущено' : 'Пока неверно'}
           </p>
-          <p className="mt-1 text-sm text-ink-soft">
-            {result.correct ? result.explanation : result.hint}
-          </p>
-          {outOfLives && (
+
+          {(result.correct || result.skipped) && (
             <p className="mt-1 text-sm text-ink-soft">
-              Попытка обнулилась: очки и жизни начнутся заново.
+              {result.explanation ?? 'Разбор этого задания появится позже.'}
             </p>
           )}
-          <button
-            type="button"
-            onClick={result.correct ? handleNext : outOfLives ? startOver : () => setResult(null)}
-            className="mt-3 rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white"
-          >
-            {result.correct
-              ? isLastTask
-                ? 'Завершить урок'
-                : 'Дальше'
-              : outOfLives
-                ? 'Начать заново'
-                : 'Попробовать снова'}
-          </button>
+
+          {!result.correct && !result.skipped && (
+            <>
+              <p className="mt-1 text-sm text-ink-soft">
+                {result.feedback ?? (hintVisible ? result.hint : 'Попробуй ещё раз.')}
+              </p>
+              {!hintVisible && (
+                <p className="mt-1 text-sm text-muted">Подсказка появится после 3-й ошибки.</p>
+              )}
+              {lives === 0 && (
+                <p className="mt-1 text-sm text-ink-soft">
+                  Жизни закончились — можно продолжать, но бонус за урок уже не получить.
+                </p>
+              )}
+            </>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {result.correct || result.skipped ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white"
+              >
+                {isLastTask ? 'Завершить урок' : 'Дальше'}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setResult(null)}
+                  className="rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white"
+                >
+                  Попробовать снова
+                </button>
+                {canSkip && (
+                  <button
+                    type="button"
+                    onClick={handleSkip}
+                    className="rounded-pill border border-line bg-surface px-5 py-2 text-sm font-medium"
+                  >
+                    Пропустить задание
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       ) : (
         <button

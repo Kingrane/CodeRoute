@@ -159,6 +159,15 @@ export async function getLesson(id) {
   }
 }
 
+// Объяснение задания для показа после пропуска: в списке заданий его не отдают
+export function getTaskExplanation(lessonId, taskId) {
+  const task = lessonsById()
+    .get(lessonId)
+    ?.tasks.find((item) => item.id === taskId)
+
+  return task?.explanation ?? null
+}
+
 // Сравнение вывода программы с ожидаемым: пробелы по краям и CRLF не считаем
 function normalizeOutput(text) {
   return text
