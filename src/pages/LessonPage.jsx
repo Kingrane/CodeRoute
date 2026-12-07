@@ -28,6 +28,9 @@ function LessonPage() {
   const [mistakes, setMistakes] = useState(0)
   // Ошибки на текущем задании: подсказка — с 3-й, пропуск — с 4-й
   const [taskMistakes, setTaskMistakes] = useState(0)
+  // Все задания открыты: черновики по каждому, чтобы листать туда-сюда
+  const [drafts, setDrafts] = useState({})
+  const [solvedIds, setSolvedIds] = useState([])
   // Pyodide: idle — грузится, ready — можно запускать, failed — не доехал
   const [runtimeStatus, setRuntimeStatus] = useState('idle')
   const [runResult, setRunResult] = useState(null)
@@ -51,6 +54,8 @@ function LessonPage() {
       setTaskPoints(START_TASK_POINTS)
       setMistakes(0)
       setTaskMistakes(0)
+      setDrafts({})
+      setSolvedIds([])
     },
     [id],
   )
@@ -87,6 +92,8 @@ function LessonPage() {
         setTaskMistakes(saved.taskMistakes ?? 0)
         setResult(saved.result ?? null)
         setFinished(Boolean(saved.finished))
+        setDrafts(saved.drafts ?? {})
+        setSolvedIds(saved.solvedIds ?? [])
       } else {
         startLesson(data)
       }
@@ -121,6 +128,8 @@ function LessonPage() {
       taskMistakes,
       result,
       finished,
+      drafts,
+      solvedIds,
     })
   }, [
     lesson,
@@ -135,6 +144,8 @@ function LessonPage() {
     taskMistakes,
     result,
     finished,
+    drafts,
+    solvedIds,
   ])
 
   const isLoading = loading || (lesson !== null && lesson.id !== id)
@@ -206,12 +217,39 @@ function LessonPage() {
     setRunResult(null)
   }
 
+  // Переход на любое задание: текущий черновик сохраняем, целевой восстанавливаем
+  function goTo(index) {
+    if (!lesson || index === taskIndex) return
+    if (index < 0 || index >= lesson.tasks.length) return
+
+    const current = lesson.tasks[taskIndex]
+    const saved = {
+      ...drafts,
+      [current.id]: { lines, code, result, taskMistakes, taskPoints },
+    }
+    const next = lesson.tasks[index]
+    const draft = saved[next.id]
+
+    setDrafts(saved)
+    setTaskIndex(index)
+    setLines(draft?.lines ?? next.lines ?? [])
+    setCode(draft?.code ?? next.starter ?? '')
+    setResult(draft?.result ?? null)
+    setTaskMistakes(draft?.taskMistakes ?? 0)
+    setTaskPoints(draft?.taskPoints ?? START_TASK_POINTS)
+    setRunResult(null)
+  }
+
   // Начисляем очки и жизни по правилам из docs/api.md
   function applyResult(answer) {
     setResult(answer)
 
     if (answer.correct) {
-      setEarned(earned + taskPoints)
+      // Повторное решение того же задания очков не добавляет
+      if (!solvedIds.includes(task.id)) {
+        setEarned(earned + taskPoints)
+        setSolvedIds([...solvedIds, task.id])
+      }
       setTaskPoints(START_TASK_POINTS)
       return
     }
@@ -265,23 +303,18 @@ function LessonPage() {
     setRunning(false)
   }
 
-  function handleNext() {
-    const next = taskIndex + 1
+  // Бонус только за все решённые задания: иначе можно прыгнуть в конец
+  function calcBonus() {
+    return mistakes === 0 && solvedIds.length === lesson.tasks.length ? NO_MISTAKE_BONUS : 0
+  }
 
-    if (next < lesson.tasks.length) {
-      const upcoming = lesson.tasks[next]
-      setTaskIndex(next)
-      setLines(upcoming.lines ?? [])
-      setCode(upcoming.starter ?? '')
-      setResult(null)
-      setRunResult(null)
-      setTaskMistakes(0)
+  function handleNext() {
+    if (taskIndex + 1 < lesson.tasks.length) {
+      goTo(taskIndex + 1)
       return
     }
 
-    // Урок без единой ошибки получает бонус
-    const bonus = mistakes === 0 ? NO_MISTAKE_BONUS : 0
-    const finalScore = earned + bonus
+    const finalScore = earned + calcBonus()
 
     setEarned(finalScore)
     setFinished(true)
@@ -331,7 +364,7 @@ function LessonPage() {
           lives={lives}
           startLives={START_LIVES}
           best={best}
-          bonus={mistakes === 0 ? NO_MISTAKE_BONUS : 0}
+          bonus={calcBonus()}
           onRetry={startOver}
           onNext={() => {
             clearRun(id)
@@ -342,43 +375,89 @@ function LessonPage() {
     )
   }
 
-  const progress = (taskIndex / lesson.tasks.length) * 100
   // Минус за ошибку виден сразу, а верный ответ возвращает +10
   const score = earned + (taskPoints === START_TASK_POINTS ? 0 : taskPoints - START_TASK_POINTS)
   // Подсказка — с 3-й ошибки на задании, пропуск — с 4-й
   const hintVisible = taskMistakes >= 3
   const canSkip = taskMistakes >= 4
+  // Завершить урок можно, только когда у всех заданий есть результат
+  const isDone = (answer) => Boolean(answer && (answer.correct || answer.skipped))
+  const completedCount = lesson.tasks.filter((item) =>
+    item.id === task.id ? isDone(result) : isDone(drafts[item.id]?.result),
+  ).length
+  const allCompleted = completedCount === lesson.tasks.length
+  const lessonProgress = Math.round((completedCount / lesson.tasks.length) * 100)
 
   return (
-    <Shell>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">{lesson.title}</p>
-          <p className="mt-0.5 text-sm text-muted">
-            Задание {taskIndex + 1} из {lesson.tasks.length}
-          </p>
-        </div>
+    <Shell
+      hero={
+        <section className="bg-ink pt-6 pb-8 text-white">
+          <div className="mx-auto w-full max-w-3xl px-4">
+            <Link
+              to="/python"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-white"
+            >
+              ← Python с нуля
+            </Link>
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1" aria-label={`Жизни: ${lives} из ${START_LIVES}`}>
-            {Array.from({ length: START_LIVES }, (_, index) => (
-              <Heart key={index} filled={index < lives} />
-            ))}
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {lesson.title}
+                </h1>
+                <div className="mt-2 flex items-center gap-2 text-sm text-white/60">
+                  <button
+                    type="button"
+                    onClick={() => goTo(taskIndex - 1)}
+                    disabled={taskIndex === 0}
+                    aria-label="Предыдущее задание"
+                    title="Предыдущее задание"
+                    className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
+                  >
+                    ←
+                  </button>
+                  <span>
+                    Задание {taskIndex + 1} из {lesson.tasks.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goTo(taskIndex + 1)}
+                    disabled={isLastTask}
+                    aria-label="Следующее задание"
+                    title="Следующее задание"
+                    className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div
+                  className="flex items-center gap-1"
+                  aria-label={`Жизни: ${lives} из ${START_LIVES}`}
+                >
+                  {Array.from({ length: START_LIVES }, (_, index) => (
+                    <Heart key={index} filled={index < lives} />
+                  ))}
+                </div>
+                <p className="text-sm font-medium tabular-nums">
+                  {score} {plural(Math.abs(score), 'очко', 'очка', 'очков')}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-accent transition-all"
+                style={{ width: `${lessonProgress}%` }}
+              />
+            </div>
           </div>
-          <p className="text-sm font-medium tabular-nums">
-            {score} {plural(Math.abs(score), 'очко', 'очка', 'очков')}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-2 h-1.5 rounded-full bg-line">
-        <div
-          className="h-full rounded-full bg-accent transition-all"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <h1 className="mt-6 text-xl sm:text-2xl">{task.prompt}</h1>
+        </section>
+      }
+    >
+      <h2 className="text-xl sm:text-2xl">{task.prompt}</h2>
       <p className="mt-1 text-sm text-muted">
         {isCodeTask
           ? 'Напиши программу сам — запускай сколько нужно, пока не получится.'
@@ -433,7 +512,7 @@ function LessonPage() {
                 className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 transition-colors hover:border-ink/20"
               >
                 <span className="w-5 shrink-0 text-xs text-muted">{index + 1}</span>
-                <code className="min-w-0 flex-1 font-mono text-sm break-words">{line}</code>
+                <code className="min-w-0 flex-1 whitespace-pre-wrap font-mono text-sm break-words">{line}</code>
                 <div className="flex shrink-0 gap-1">
                   <button
                     type="button"
@@ -530,7 +609,9 @@ function LessonPage() {
               <button
                 type="button"
                 onClick={handleNext}
-                className="rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white"
+                disabled={isLastTask && !allCompleted}
+                title={isLastTask && !allCompleted ? 'Сначала пройди остальные задания' : undefined}
+                className="rounded-pill bg-ink px-5 py-2 text-sm font-medium text-white disabled:opacity-40"
               >
                 {isLastTask ? 'Завершить урок' : 'Дальше'}
               </button>
@@ -555,6 +636,12 @@ function LessonPage() {
               </>
             )}
           </div>
+
+          {isLastTask && !allCompleted && (
+            <p className="mt-2 text-sm text-muted">
+              Осталось заданий: {lesson.tasks.length - completedCount}. Вернись стрелкой ←.
+            </p>
+          )}
         </div>
       ) : (
         <button
@@ -575,7 +662,7 @@ function Heart({ filled }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className={filled ? 'size-5 text-accent' : 'size-5 text-line'}
+      className={filled ? 'size-5 text-accent' : 'size-5 text-white/20'}
     >
       <path
         fill="currentColor"
@@ -594,16 +681,19 @@ function plural(count, one, few, many) {
   return many
 }
 
-function Shell({ children }) {
+function Shell({ hero, children }) {
   return (
     <div className="min-h-svh animate-rise bg-paper text-ink">
       <AppHeader />
+      {hero}
 
       <main className="mx-auto w-full max-w-3xl px-4 py-8">
-        <Link to="/python" className="text-sm text-muted hover:text-ink">
-          ← К карте курса
-        </Link>
-        <div className="mt-4">{children}</div>
+        {!hero && (
+          <Link to="/python" className="text-sm text-muted hover:text-ink">
+            ← К карте курса
+          </Link>
+        )}
+        <div className={hero ? undefined : 'mt-4'}>{children}</div>
       </main>
     </div>
   )

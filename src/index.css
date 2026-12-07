@@ -52,6 +52,11 @@
 }
 
 @layer base {
+  /* Скроллбар всегда на месте: иначе страница прыгает на 15 px при переходе */
+  html {
+    overflow-y: scroll;
+  }
+
   body {
     background-color: var(--color-paper);
     color: var(--color-ink);
