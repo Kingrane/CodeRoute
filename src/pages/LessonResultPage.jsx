@@ -1,4 +1,3 @@
-// Простой экран итогов. Оформление доделывает Анна, контракт пропсов не меняем.
 function plural(count, one, few, many) {
   const mod10 = count % 10
   const mod100 = count % 100
@@ -10,12 +9,15 @@ function plural(count, one, few, many) {
 
 function Stat({ value, label }) {
   return (
-    <div className="rounded-xl bg-paper px-3 py-3">
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-0.5 text-xs text-muted">{label}</p>
+    <div className="min-w-0 rounded-card border border-line bg-paper p-3 sm:p-4">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1 break-words text-xl font-bold tabular-nums sm:text-2xl">{value}</dd>
     </div>
   )
 }
+
+const buttonStyle =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
 
 function LessonResultPage({
   title,
@@ -32,50 +34,67 @@ function LessonResultPage({
   const noMistakes = mistakes === 0
 
   return (
-    <div className="animate-rise rounded-card border border-line bg-surface p-6 shadow-card">
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">Урок пройден</p>
-      <h1 className="mt-1 text-3xl">{title}</h1>
-
-      <div className="mt-6 grid grid-cols-3 gap-2 text-center">
-        <Stat value={points} label="очков" />
-        <Stat value={mistakes} label="ошибок" />
-        <Stat value={`${lives}/${startLives}`} label="жизней" />
-      </div>
-
-      {noMistakes ? (
-        <p className="mt-4 rounded-xl bg-success/10 px-3 py-2 text-sm text-ink-soft">
-          Без ошибок — бонус +{bonus} очков.
+    <section
+      aria-labelledby="lesson-result-title"
+      className="animate-rise overflow-hidden rounded-card border border-line bg-surface shadow-card"
+    >
+      <header className="bg-ink p-5 text-white sm:p-8">
+        <p className="text-sm font-medium text-white/75">{title}</p>
+        <h1 id="lesson-result-title" className="mt-2 text-2xl font-bold sm:text-3xl">
+          {noMistakes ? 'Урок пройден' : 'Почти получилось'}
+        </h1>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+          {noMistakes
+            ? 'Отличная работа! Все задания выполнены без ошибок.'
+            : 'Ошибки помогают понять, что стоит потренировать. Можно повторить урок в своём темпе.'}
         </p>
-      ) : (
-        <p className="mt-4 rounded-xl bg-paper px-3 py-2 text-sm text-ink-soft">
-          Почти получилось. Ошибки — часть учёбы, попробуй ещё раз.
-        </p>
-      )}
+        {noMistakes && (
+          <p className="mt-4 inline-flex rounded-pill bg-success/20 px-3 py-1 text-sm font-semibold text-white">
+            Бонус +{bonus} {plural(Math.abs(bonus), 'очко', 'очка', 'очков')}
+          </p>
+        )}
+      </header>
 
-      <p className="mt-4 text-sm text-muted">
-        Заданий пройдено: {total} из {total}
-      </p>
-      <p className="mt-1 text-sm text-muted">
-        Лучший результат урока: {best} {plural(Math.abs(best), 'очко', 'очка', 'очков')}
-      </p>
+      <div className="space-y-5 p-4 sm:p-8">
+        <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+          <Stat value={points} label="Очки" />
+          <Stat value={mistakes} label="Ошибки" />
+          <Stat value={`${lives} / ${startLives}`} label="Жизни" />
+        </dl>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={onRetry}
-          className="rounded-pill bg-ink px-5 py-2.5 text-sm font-medium text-white"
-        >
-          Повторить урок
-        </button>
-        <button
-          type="button"
-          onClick={onNext}
-          className="rounded-pill border border-line bg-surface px-5 py-2.5 text-sm font-medium"
-        >
-          К карте курса
-        </button>
+        <div className="rounded-card border border-line p-4">
+          <p className="text-sm font-semibold">
+            Заданий пройдено <span className="tabular-nums">{total} из {total}</span>
+          </p>
+          <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-pill bg-paper">
+            <div className={`h-full rounded-pill bg-accent ${total > 0 ? 'w-full' : 'w-0'}`} />
+          </div>
+          <p className="mt-3 text-sm text-muted">
+            Лучший результат{' '}
+            <strong className="font-semibold text-ink tabular-nums">
+              {best} {plural(Math.abs(best), 'очко', 'очка', 'очков')}
+            </strong>
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onRetry}
+            className={`${buttonStyle} border border-line bg-surface text-ink hover:bg-paper`}
+          >
+            Повторить урок
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            className={`${buttonStyle} bg-ink text-white hover:bg-ink-soft`}
+          >
+            К карте курса <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
 
