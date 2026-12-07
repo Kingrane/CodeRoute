@@ -1,0 +1,65 @@
+name: build-and-deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install and lint
+        run: |
+          npm ci
+          npm run lint
+
+      - name: Build frontend
+        env:
+          VITE_USE_MOCKS: 'false'
+          VITE_API_URL: ''
+        run: npm run build
+
+      - name: Build backend
+        run: dotnet publish backend/CodeRoute.Api/CodeRoute.Api.csproj -c Release -o artifact/api --nologo
+
+      - name: Collect files
+        run: |
+          mkdir -p artifact
+          cp -r dist artifact/web
+          cp -r content artifact/content
+
+      # На PR только проверка; готовые файлы публикуем лишь из main
+      - name: Push build branch
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd artifact
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b build
+          git add -A
+          git commit -q -m "build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" build
