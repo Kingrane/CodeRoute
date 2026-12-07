@@ -13,13 +13,12 @@ function AppHeader() {
           <Link to="/python" className="rounded-md bg-white px-3 py-1 font-medium shadow-sm">
             Все уроки
           </Link>
-          <button
-            type="button"
-            className="rounded-md px-3 py-1 text-neutral-500"
-            title="Появится позже"
+          <Link 
+            to="/my" 
+            className="rounded-md px-3 py-1 text-neutral-500 hover:bg-paper hover:text-ink transition-colors"
           >
             Мои уроки
-          </button>
+          </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 text-sm">
