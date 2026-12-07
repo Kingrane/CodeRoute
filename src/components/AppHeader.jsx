@@ -25,15 +25,17 @@ function AppHeader() {
         <div className="ml-auto flex items-center gap-1.5 text-sm">
           <button
             type="button"
-            className="hidden rounded-lg px-3 py-1.5 text-neutral-600 sm:block"
-            title="Появится на финале"
+            disabled
+            className="hidden cursor-not-allowed rounded-lg px-3 py-1.5 text-muted/60 sm:block"
+            title="Вход появится позже"
           >
             Войти
           </button>
           <button
             type="button"
-            className="rounded-lg bg-ink px-3 py-1.5 font-medium text-white sm:px-3.5"
-            title="Появится на финале"
+            disabled
+            className="cursor-not-allowed rounded-lg bg-line px-3 py-1.5 font-medium text-muted sm:px-3.5"
+            title="Регистрация появится позже"
           >
             Регистрация
           </button>
