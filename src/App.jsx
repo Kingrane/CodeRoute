@@ -3,6 +3,8 @@ import CoursePage from './pages/CoursePage.jsx'
 import CoursesPage from './pages/CoursesPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LessonPage from './pages/LessonPage.jsx'
+import MyLessonsPage from './pages/MyLessonsPage.jsx'
+
 
 // Временные заглушки: заменяются настоящими страницами по мере готовности
 function Stub({ title }) {
@@ -22,6 +24,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/courses" element={<CoursesPage />} />
+        <Route path="/my" element={<MyLessonsPage />} />
         <Route path="/python" element={<CoursePage />} />
         <Route path="/course" element={<Navigate to="/python" replace />} />
         <Route path="/lesson/:id" element={<LessonPage />} />

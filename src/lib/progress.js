@@ -60,3 +60,20 @@ export function clearRun(id) {
     // ничего страшного
   }
 }
+
+
+
+export function getRuns() {
+  const runs = []
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (!key?.startsWith(RUN_KEY)) continue
+      const run = read(key, null)
+      if (!run || run.version !== RUN_VERSION) continue
+      runs.push({ id: key.slice(RUN_KEY.length), ...run })
+    }
+  } catch 
+   {}
+  return runs
+}
