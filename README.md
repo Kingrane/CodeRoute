@@ -8,7 +8,7 @@
 
 <br/>
 
-<img src="https://skillicons.dev/icons?i=react,vite,tailwind,cs,dotnet,docker,git,github,vercel&theme=dark" alt="Стек технологий" />
+<img src="https://skillicons.dev/icons?i=react,vite,tailwind,cs,dotnet,docker&theme=dark" alt="Стек технологий" />
 
 <br/>
 
@@ -19,6 +19,13 @@
 > **CodeRoute** — игровой сервис для изучения программирования: короткие задания, очки, жизни и разбор ошибок.
 > Курс построен как дерево уровней, а каждое задание — мини-игра: собрать программу из перемешанных строк, найти строку с ошибкой, угадать вывод.
 > Объяснения ошибок и новые задания на слабые темы будет подсказывать ИИ-ассистент.
+
+## Где посмотреть
+
+| Адрес | Что это |
+|---|---|
+| [web07-mmcs.sfedu.ru](https://web07-mmcs.sfedu.ru) | Основной: на выделенном организаторами сервере |
+| [coderoute.layero.dev](https://coderoute.layero.dev) | Резервный: если основной недоступен |
 
 ## Как запустить
 
