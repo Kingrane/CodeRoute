@@ -8,7 +8,7 @@
 
 <br/>
 
-<img src="https://skillicons.dev/icons?i=react,vite,tailwind,cs,dotnet,docker,git,github,vercel&theme=dark" alt="Стек технологий" />
+<img src="https://skillicons.dev/icons?i=react,vite,tailwind,cs,dotnet,docker&theme=dark" alt="Стек технологий" />
 
 <br/>
 
