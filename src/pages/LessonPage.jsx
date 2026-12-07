@@ -375,7 +375,6 @@ function LessonPage() {
     )
   }
 
-  const progress = (taskIndex / lesson.tasks.length) * 100
   // Минус за ошибку виден сразу, а верный ответ возвращает +10
   const score = earned + (taskPoints === START_TASK_POINTS ? 0 : taskPoints - START_TASK_POINTS)
   // Подсказка — с 3-й ошибки на задании, пропуск — с 4-й
@@ -387,59 +386,78 @@ function LessonPage() {
     item.id === task.id ? isDone(result) : isDone(drafts[item.id]?.result),
   ).length
   const allCompleted = completedCount === lesson.tasks.length
+  const lessonProgress = Math.round((completedCount / lesson.tasks.length) * 100)
 
   return (
-    <Shell>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">{lesson.title}</p>
-          <div className="mt-0.5 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => goTo(taskIndex - 1)}
-              disabled={taskIndex === 0}
-              aria-label="Предыдущее задание"
-              title="Предыдущее задание"
-              className="grid size-7 place-items-center rounded-lg border border-line text-sm transition active:scale-90 disabled:opacity-30 disabled:active:scale-100"
+    <Shell
+      hero={
+        <section className="bg-ink pt-6 pb-8 text-white">
+          <div className="mx-auto w-full max-w-3xl px-4">
+            <Link
+              to="/python"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-white"
             >
-              ←
-            </button>
-            <p className="text-sm text-muted">
-              Задание {taskIndex + 1} из {lesson.tasks.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => goTo(taskIndex + 1)}
-              disabled={isLastTask}
-              aria-label="Следующее задание"
-              title="Следующее задание"
-              className="grid size-7 place-items-center rounded-lg border border-line text-sm transition active:scale-90 disabled:opacity-30 disabled:active:scale-100"
-            >
-              →
-            </button>
+              ← Python с нуля
+            </Link>
+
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {lesson.title}
+                </h1>
+                <div className="mt-2 flex items-center gap-2 text-sm text-white/60">
+                  <button
+                    type="button"
+                    onClick={() => goTo(taskIndex - 1)}
+                    disabled={taskIndex === 0}
+                    aria-label="Предыдущее задание"
+                    title="Предыдущее задание"
+                    className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
+                  >
+                    ←
+                  </button>
+                  <span>
+                    Задание {taskIndex + 1} из {lesson.tasks.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goTo(taskIndex + 1)}
+                    disabled={isLastTask}
+                    aria-label="Следующее задание"
+                    title="Следующее задание"
+                    className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
+                  >
+                    →
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <div
+                  className="flex items-center gap-1"
+                  aria-label={`Жизни: ${lives} из ${START_LIVES}`}
+                >
+                  {Array.from({ length: START_LIVES }, (_, index) => (
+                    <Heart key={index} filled={index < lives} />
+                  ))}
+                </div>
+                <p className="text-sm font-medium tabular-nums">
+                  {score} {plural(Math.abs(score), 'очко', 'очка', 'очков')}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/15">
+              <div
+                className="h-full rounded-full bg-accent transition-all"
+                style={{ width: `${lessonProgress}%` }}
+              />
+            </div>
           </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1" aria-label={`Жизни: ${lives} из ${START_LIVES}`}>
-            {Array.from({ length: START_LIVES }, (_, index) => (
-              <Heart key={index} filled={index < lives} />
-            ))}
-          </div>
-          <p className="text-sm font-medium tabular-nums">
-            {score} {plural(Math.abs(score), 'очко', 'очка', 'очков')}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-2 h-1.5 rounded-full bg-line">
-        <div
-          className="h-full rounded-full bg-accent transition-all"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-
-      <h1 className="mt-6 text-xl sm:text-2xl">{task.prompt}</h1>
+        </section>
+      }
+    >
+      <h2 className="text-xl sm:text-2xl">{task.prompt}</h2>
       <p className="mt-1 text-sm text-muted">
         {isCodeTask
           ? 'Напиши программу сам — запускай сколько нужно, пока не получится.'
@@ -644,7 +662,7 @@ function Heart({ filled }) {
     <svg
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className={filled ? 'size-5 text-accent' : 'size-5 text-line'}
+      className={filled ? 'size-5 text-accent' : 'size-5 text-white/20'}
     >
       <path
         fill="currentColor"
@@ -663,16 +681,19 @@ function plural(count, one, few, many) {
   return many
 }
 
-function Shell({ children }) {
+function Shell({ hero, children }) {
   return (
     <div className="min-h-svh animate-rise bg-paper text-ink">
       <AppHeader />
+      {hero}
 
       <main className="mx-auto w-full max-w-3xl px-4 py-8">
-        <Link to="/python" className="text-sm text-muted hover:text-ink">
-          ← К карте курса
-        </Link>
-        <div className="mt-4">{children}</div>
+        {!hero && (
+          <Link to="/python" className="text-sm text-muted hover:text-ink">
+            ← К карте курса
+          </Link>
+        )}
+        <div className={hero ? undefined : 'mt-4'}>{children}</div>
       </main>
     </div>
   )
