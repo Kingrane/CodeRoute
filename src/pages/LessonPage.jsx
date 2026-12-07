@@ -433,7 +433,7 @@ function LessonPage() {
                 className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 transition-colors hover:border-ink/20"
               >
                 <span className="w-5 shrink-0 text-xs text-muted">{index + 1}</span>
-                <code className="min-w-0 flex-1 font-mono text-sm break-words">{line}</code>
+                <code className="min-w-0 flex-1 whitespace-pre-wrap font-mono text-sm break-words">{line}</code>
                 <div className="flex shrink-0 gap-1">
                   <button
                     type="button"
