@@ -1,10 +1,21 @@
 <div align="center">
 
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg" />
+    <img src="public/logo.svg" alt="" width="68" height="68" />
+  </picture>
+  <br />
+  CodeRoute
+</h1>
+
 <img src="assets/coderoute.gif" alt="Демо CodeRoute" width="65%" />
 
 <br/>
 
 ![коммиты](https://img.shields.io/github/commit-activity/t/Kingrane/CodeRoute?style=flat-square&label=%D0%BA%D0%BE%D0%BC%D0%BC%D0%B8%D1%82%D1%8B&color=1F6FEB)
+[![Открыть сайт](https://img.shields.io/badge/ОТКРЫТЬ_САЙТ_%E2%86%97-B94312?style=flat-square)](https://web07-mmcs.sfedu.ru)
+[![Резервный сайт](https://img.shields.io/badge/Резерв-52525B?style=flat-square)](https://coderoute.layero.dev)
 
 <br/>
 
@@ -75,7 +86,7 @@ dotnet run --project backend/CodeRoute.Api --urls http://127.0.0.1:5070
 
 <sub>Учебный проект. Не является официальным продуктом университета.</sub>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:58A6FF,50:1F6FEB,100:0D1117&height=120&section=footer&reversal=true" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:FFE6D8,50:FF6B1A,100:BC4312&height=120&section=footer&reversal=true" width="100%" alt="" />
 
 </div>
 
