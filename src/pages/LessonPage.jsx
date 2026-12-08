@@ -5,6 +5,7 @@ import LessonResultPage from './LessonResultPage.jsx'
 import { checkAnswer, checkCodeAnswer, getLesson, getTaskExplanation } from '../lib/api.js'
 import { preloadPython, runPython } from '../lib/pyodide.js'
 import { clearRun, getProgress, loadRun, saveProgress, saveRun } from '../lib/progress.js'
+import lessonTheory from '../lib/lessonTheory.js'
 
 const START_LIVES = 5
 const START_TASK_POINTS = 10
@@ -16,6 +17,7 @@ function LessonPage() {
   const navigate = useNavigate()
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [lessonView, setLessonView] = useState('intro')
   const [taskIndex, setTaskIndex] = useState(0)
   const [lines, setLines] = useState([])
   const [code, setCode] = useState('')
@@ -42,6 +44,7 @@ function LessonPage() {
   const startLesson = useCallback(
     (data) => {
       clearRun(id)
+      setLessonView('intro')
       setLesson(data)
       setTaskIndex(0)
       setLines(data.tasks[0].lines ?? [])
@@ -82,6 +85,7 @@ function LessonPage() {
 
       if (canRestore) {
         setLesson(data)
+        setLessonView('intro')
         setTaskIndex(saved.taskIndex)
         setLines(saved.lines ?? [])
         setCode(saved.code ?? '')
@@ -196,6 +200,10 @@ function LessonPage() {
 
   function startOver() {
     startLesson(lesson)
+  }
+
+  function openTheory() {
+    setLessonView('review')
   }
 
   function move(index, step) {
@@ -375,6 +383,78 @@ function LessonPage() {
     )
   }
 
+  const theory = lessonTheory[id]
+  if (theory && lessonView !== 'practice') {
+    const isContinuing = lessonView === 'review' || taskIndex > 0 || solvedIds.length > 0 || mistakes > 0
+
+    return (
+      <Shell
+        hero={
+          <section className="bg-ink pt-6 pb-8 text-white">
+            <div className="mx-auto w-full max-w-3xl px-4">
+              <Link
+                to="/python"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-white"
+              >
+                ← Python с нуля
+              </Link>
+              <h1 ref={focusLessonHeading} tabIndex={-1} className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {lesson.title}
+              </h1>
+              <p className="mt-2 text-sm text-white/60">Урок {lesson.order} · Теория</p>
+            </div>
+          </section>
+        }
+      >
+        <section aria-labelledby="theory-title" className="rounded-card border border-line bg-surface p-4 sm:p-6">
+          <h2 id="theory-title" className="text-xl sm:text-2xl">Разберём на примере</h2>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-soft">{theory.lead}</p>
+
+          <figure className="mt-4 grid overflow-hidden rounded-xl border border-line sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0 bg-ink px-3 py-3 text-white sm:px-4">
+              <p className="text-xs font-medium text-white/75">Код Python</p>
+              <pre className="mt-2 overflow-x-auto font-mono text-sm leading-5"><code>{theory.code}</code></pre>
+            </div>
+            <div className="min-w-0 border-t border-line bg-paper px-3 py-3 sm:min-w-40 sm:border-t-0 sm:border-l sm:px-4">
+              <p className="text-xs font-medium text-muted">Вывод на экран</p>
+              <pre className="mt-2 font-mono text-sm leading-5 whitespace-pre-wrap">{theory.output}</pre>
+            </div>
+          </figure>
+
+          <h3 className="mt-4 text-base font-semibold">По шагам</h3>
+          <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft marker:font-semibold marker:text-ink">
+            {theory.steps.map(([example, text]) => (
+              <li key={example}>
+                <code className="font-medium text-ink">{example}</code> · {text}
+              </li>
+            ))}
+          </ol>
+
+          {theory.notes && (
+            <div className="mt-4 border-t border-line pt-4">
+              <h3 className="text-base font-semibold">В заданиях пригодится</h3>
+              <ul className="mt-2 space-y-2 text-sm leading-relaxed text-ink-soft">
+                {theory.notes.map(([title, text]) => (
+                  <li key={title}>
+                    <strong className="font-semibold text-ink">{title}.</strong> {text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setLessonView('practice')}
+            className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] sm:w-auto"
+          >
+            {isContinuing ? 'Продолжить урок' : 'Начать урок'} <span aria-hidden="true">→</span>
+          </button>
+        </section>
+      </Shell>
+    )
+  }
+
   // Минус за ошибку виден сразу, а верный ответ возвращает +10
   const score = earned + (taskPoints === START_TASK_POINTS ? 0 : taskPoints - START_TASK_POINTS)
   // Подсказка — с 3-й ошибки на задании, пропуск — с 4-й
@@ -387,6 +467,8 @@ function LessonPage() {
   ).length
   const allCompleted = completedCount === lesson.tasks.length
   const lessonProgress = Math.round((completedCount / lesson.tasks.length) * 100)
+  const isFirstTask = taskIndex === 0
+  const previousLabel = isFirstTask && theory ? 'Вернуться к теории' : 'Предыдущее задание'
 
   return (
     <Shell
@@ -408,10 +490,10 @@ function LessonPage() {
                 <div className="mt-2 flex items-center gap-2 text-sm text-white/60">
                   <button
                     type="button"
-                    onClick={() => goTo(taskIndex - 1)}
-                    disabled={taskIndex === 0}
-                    aria-label="Предыдущее задание"
-                    title="Предыдущее задание"
+                    onClick={isFirstTask ? openTheory : () => goTo(taskIndex - 1)}
+                    disabled={isFirstTask && !theory}
+                    aria-label={previousLabel}
+                    title={previousLabel}
                     className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
                   >
                     ←
@@ -429,6 +511,15 @@ function LessonPage() {
                   >
                     →
                   </button>
+                  {theory && !isFirstTask && (
+                    <button
+                      type="button"
+                      onClick={openTheory}
+                      className="h-7 shrink-0 rounded-lg border border-white/20 px-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white active:scale-95"
+                    >
+                      Теория
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -457,7 +548,7 @@ function LessonPage() {
         </section>
       }
     >
-      <h2 className="text-xl sm:text-2xl">{task.prompt}</h2>
+      <h2 ref={focusLessonHeading} tabIndex={-1} className="text-xl sm:text-2xl">{task.prompt}</h2>
       <p className="mt-1 text-sm text-muted">
         {isCodeTask
           ? 'Напиши программу сам — запускай сколько нужно, пока не получится.'
@@ -679,6 +770,12 @@ function plural(count, one, few, many) {
   if (mod10 === 1 && mod100 !== 11) return one
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
   return many
+}
+
+function focusLessonHeading(heading) {
+  if (!heading) return
+  window.scrollTo(0, 0)
+  heading.focus({ preventScroll: true })
 }
 
 function Shell({ hero, children }) {
