@@ -4,13 +4,15 @@
   /* цвет */
   --color-ink: #1c1c1e;
   --color-ink-soft: #3a3a3d;
-  --color-muted: #6f6f74;
+  --color-muted: #6b6b70;
+  --color-muted-strong: #5a5a5f;
   --color-paper: #f3f3f1;
   --color-surface: #ffffff;
   --color-line: #e4e4e1;
   --color-accent: #ff6b1a;
   --color-accent-soft: #ffe6d8;
   --color-success: #2fbf71;
+  --color-success-ink: #1f7a4d;
   --color-warning: #f2b705;
   --color-info: #4a6cf7;
   --color-violet: #7c5cfc;

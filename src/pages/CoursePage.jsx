@@ -62,7 +62,7 @@ function CoursePage() {
         <div className="mx-auto max-w-5xl">
           <Link
             to="/courses"
-            className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-white"
+            className="mb-6 inline-flex items-center gap-1.5 rounded text-sm font-medium text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <svg
               viewBox="0 0 24 24"
@@ -104,7 +104,7 @@ function CoursePage() {
             {nextLesson ? (
               <Link
                 to={`/lesson/${nextLesson.id}`}
-                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 font-semibold text-ink transition hover:bg-white/85 active:scale-[0.98]"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-2.5 font-semibold text-ink transition hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98]"
               >
                 {completedCount ? 'Продолжить' : 'Начать'} <ArrowRight className="size-4" />
               </Link>
@@ -140,8 +140,8 @@ function CoursePage() {
             } else if (progress) {
               status = 'Пройден'
               rowStyle = 'border-success/30 bg-white'
-              badgeStyle = 'bg-success/10 text-success'
-              iconStyle = 'bg-success/10 text-success'
+              badgeStyle = 'bg-success/10 text-success-ink'
+              iconStyle = 'bg-success/10 text-success-ink'
             } else if (isNext) {
               status = 'Следующий'
               rowStyle = 'border-ink bg-white shadow-md ring-1 ring-ink'

@@ -31,7 +31,9 @@ export default function MyLessonsPage() {
             const progress = getProgress(lesson.id)
             const run = runsMap[lesson.id]
 
-            const isStarted = Boolean(run) && (run.taskIndex > 0 || (run.solvedIds ?? []).length > 0)
+            const isStarted =
+              Boolean(run) &&
+              (run.taskIndex > 0 || (run.solvedIds ?? []).length > 0 || (run.mistakes ?? 0) > 0)
 
             if (!progress && !isStarted) return null
 
@@ -93,7 +95,7 @@ export default function MyLessonsPage() {
                     </div>
                     <span
                       className={`shrink-0 rounded-pill px-2.5 py-1 text-xs font-medium ${
-                        isCompleted ? 'bg-success/10 text-success' : 'bg-accent-soft text-accent'
+                        isCompleted ? 'bg-success/10 text-success-ink' : 'bg-accent-soft text-ink'
                       }`}
                     >
                       {isCompleted ? 'Пройден' : 'В процессе'}
