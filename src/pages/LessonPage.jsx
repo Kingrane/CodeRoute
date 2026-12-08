@@ -399,9 +399,10 @@ function LessonPage() {
 
     return (
       <Shell
+        wide
         hero={
           <section className="bg-ink pt-6 pb-8 text-white">
-            <div className="mx-auto w-full max-w-3xl px-4">
+            <div className="mx-auto w-full max-w-5xl px-4">
               <Link
                 to="/python"
                 className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -416,50 +417,115 @@ function LessonPage() {
           </section>
         }
       >
-        <section aria-labelledby="theory-title" className="rounded-card border border-line bg-surface p-4 sm:p-6">
-          <h2 id="theory-title" className="text-xl sm:text-2xl">Разберём на примере</h2>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-soft">{theory.lead}</p>
+        <section aria-labelledby="theory-title" className="space-y-8">
+          <div className="max-w-3xl">
+            <h2 id="theory-title" className="text-xl font-bold text-balance sm:text-2xl">
+              {theory.introTitle ?? 'Разберём на примере'}
+            </h2>
+            <p className="mt-2 text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">{theory.lead}</p>
+          </div>
 
-          <figure className="mt-4 grid overflow-hidden rounded-xl border border-line sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="min-w-0 bg-ink px-3 py-3 text-white sm:px-4">
-              <p className="text-xs font-medium text-white/75">Код Python</p>
-              <pre className="mt-2 overflow-x-auto font-mono text-sm leading-5"><code>{theory.code}</code></pre>
+          {theory.cards && (
+            <div className="grid gap-4 md:grid-cols-3">
+              {theory.cards.map((card, index) => (
+                <article
+                  key={card.title}
+                  className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 sm:p-5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/15 font-mono text-xs font-bold text-ink">
+                      {index + 1}
+                    </span>
+                    <h3 className="font-sans text-base font-bold tracking-normal text-balance text-ink">{card.title}</h3>
+                  </div>
+                  <p className="mt-2.5 text-pretty text-sm leading-relaxed text-ink-soft">{card.text}</p>
+                  {card.code && (
+                    <div className="mt-auto pt-4">
+                      <pre className="overflow-x-auto rounded-t-xl bg-ink px-3 py-2.5 font-mono text-xs leading-5 text-white">
+                        <code>{card.code}</code>
+                      </pre>
+                      {card.output && (
+                        <div className="rounded-b-xl bg-paper px-3 py-2">
+                          <p className="text-xs font-medium text-muted">На экране</p>
+                          <pre className="mt-0.5 font-mono text-xs leading-5 whitespace-pre-wrap text-ink">
+                            {card.output}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
             </div>
-            <div className="min-w-0 border-t border-line bg-paper px-3 py-3 sm:min-w-40 sm:border-t-0 sm:border-l sm:px-4">
-              <p className="text-xs font-medium text-muted">Вывод на экран</p>
-              <pre className="mt-2 font-mono text-sm leading-5 whitespace-pre-wrap">{theory.output}</pre>
-            </div>
-          </figure>
+          )}
 
-          <h3 className="mt-4 text-base font-semibold">По шагам</h3>
-          <ol className="mt-2 max-w-[68ch] list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft marker:font-semibold marker:text-ink">
-            {theory.steps.map(([example, text]) => (
-              <li key={example}>
-                <code className="font-medium text-ink">{example}</code> · {text}
-              </li>
-            ))}
-          </ol>
+          <div className={theory.cards ? 'border-t border-line pt-7' : undefined}>
+            {theory.exampleTitle && (
+              <h3 className="text-lg font-bold sm:text-xl">{theory.exampleTitle}</h3>
+            )}
+
+            <div className={`${theory.exampleTitle ? 'mt-4' : ''} grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start`}>
+              <figure className="min-w-0 overflow-hidden rounded-2xl border border-line bg-paper">
+                <div className="min-w-0 bg-ink px-3.5 py-3 text-white sm:px-4">
+                  <p className="text-xs font-medium text-white/75">Код Python</p>
+                  <pre className="mt-2 overflow-x-auto font-mono text-xs leading-5 sm:text-sm sm:leading-6">
+                    <code>{theory.code}</code>
+                  </pre>
+                </div>
+                <div className="min-w-0 px-3.5 py-3 sm:px-4">
+                  <p className="text-xs font-medium text-muted">На экране</p>
+                  <pre className="mt-2 font-mono text-xs leading-5 whitespace-pre-wrap sm:text-sm sm:leading-6">{theory.output}</pre>
+                </div>
+              </figure>
+
+              <div className="min-w-0">
+                <h4 className="font-sans text-base font-bold tracking-normal text-ink">По шагам</h4>
+                <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-soft">
+                  {theory.steps.map(([example, text], index) => (
+                    <li key={`${example}-${index}`} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded bg-surface font-mono text-xs font-semibold text-ink ring-1 ring-line">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 text-pretty">
+                        <code className="mr-1.5 rounded bg-surface px-1.5 py-0.5 font-mono text-xs font-medium text-ink ring-1 ring-line">
+                          {example}
+                        </code>
+                        {text}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
 
           {theory.notes && (
-            <div className="mt-4 border-t border-line pt-4">
-              <h3 className="text-base font-semibold">В заданиях пригодится</h3>
-              <ul className="mt-2 max-w-[68ch] space-y-2 text-sm leading-relaxed text-ink-soft">
+            <div className="border-t border-line pt-7">
+              <h3 className="text-lg font-bold sm:text-xl">
+                {theory.notesTitle ?? 'В заданиях пригодится'}
+              </h3>
+              <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                 {theory.notes.map(([title, text]) => (
-                  <li key={title}>
-                    <strong className="font-semibold text-ink">{title}.</strong> {text}
+                  <li key={title} className="border-l-2 border-accent/50 pl-3.5 text-pretty text-sm leading-relaxed text-ink-soft">
+                    <span className="font-semibold text-ink">{title}.</span> {text}
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setLessonView('practice')}
-            className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] sm:w-auto"
-          >
-            {isContinuing ? 'Продолжить урок' : 'Начать урок'} <span aria-hidden="true">→</span>
-          </button>
+          <div className="flex flex-col items-center gap-2.5 pt-1 sm:flex-row sm:items-center sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setLessonView('practice')}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-pill bg-ink px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] sm:w-auto"
+            >
+              {isContinuing ? 'Продолжить урок' : 'Начать урок'} <span aria-hidden="true">→</span>
+            </button>
+            <span className="text-xs font-medium text-muted">
+              {lesson.tasks.length} {plural(lesson.tasks.length, 'задание', 'задания', 'заданий')}
+            </span>
+          </div>
         </section>
       </Shell>
     )
@@ -790,13 +856,15 @@ function focusLessonHeading(heading) {
   heading.focus({ preventScroll: true })
 }
 
-function Shell({ hero, children }) {
+function Shell({ hero, wide = false, children }) {
+  const containerWidth = wide ? 'max-w-5xl' : 'max-w-3xl'
+
   return (
     <div className="min-h-svh animate-rise bg-paper text-ink">
       <AppHeader />
       {hero}
 
-      <main className="mx-auto w-full max-w-3xl px-4 py-8">
+      <main className={`mx-auto w-full ${containerWidth} px-4 py-8`}>
         {!hero && (
           <Link to="/python" className="text-sm text-muted hover:text-ink">
             ← К карте курса
