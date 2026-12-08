@@ -40,6 +40,14 @@ function LessonPage() {
   const [checking, setChecking] = useState(false)
   const listRef = useRef(null)
   const previousPositions = useRef(null)
+  const resultRef = useRef(null)
+  const pendingResultFocus = useRef(false)
+
+  useEffect(() => {
+    if (!pendingResultFocus.current || !result) return
+    pendingResultFocus.current = false
+    resultRef.current?.focus({ preventScroll: true })
+  }, [result])
 
   const startLesson = useCallback(
     (data) => {
@@ -251,6 +259,7 @@ function LessonPage() {
   // Начисляем очки и жизни по правилам из docs/api.md
   function applyResult(answer) {
     setResult(answer)
+    pendingResultFocus.current = true
 
     if (answer.correct) {
       // Повторное решение того же задания очков не добавляет
@@ -337,6 +346,7 @@ function LessonPage() {
       skipped: true,
       explanation: getTaskExplanation(id, task.id),
     })
+    pendingResultFocus.current = true
   }
 
   if (isLoading) {
@@ -394,11 +404,11 @@ function LessonPage() {
             <div className="mx-auto w-full max-w-3xl px-4">
               <Link
                 to="/python"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-white/60 transition hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 ← Python с нуля
               </Link>
-              <h1 ref={focusLessonHeading} tabIndex={-1} className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h1 ref={focusLessonHeading} tabIndex={-1} className="mt-4 text-2xl font-extrabold tracking-tight focus-visible:outline-none sm:text-3xl">
                 {lesson.title}
               </h1>
               <p className="mt-2 text-sm text-white/60">Урок {lesson.order} · Теория</p>
@@ -422,7 +432,7 @@ function LessonPage() {
           </figure>
 
           <h3 className="mt-4 text-base font-semibold">По шагам</h3>
-          <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft marker:font-semibold marker:text-ink">
+          <ol className="mt-2 max-w-[68ch] list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-soft marker:font-semibold marker:text-ink">
             {theory.steps.map(([example, text]) => (
               <li key={example}>
                 <code className="font-medium text-ink">{example}</code> · {text}
@@ -433,7 +443,7 @@ function LessonPage() {
           {theory.notes && (
             <div className="mt-4 border-t border-line pt-4">
               <h3 className="text-base font-semibold">В заданиях пригодится</h3>
-              <ul className="mt-2 space-y-2 text-sm leading-relaxed text-ink-soft">
+              <ul className="mt-2 max-w-[68ch] space-y-2 text-sm leading-relaxed text-ink-soft">
                 {theory.notes.map(([title, text]) => (
                   <li key={title}>
                     <strong className="font-semibold text-ink">{title}.</strong> {text}
@@ -494,7 +504,7 @@ function LessonPage() {
                     disabled={isFirstTask && !theory}
                     aria-label={previousLabel}
                     title={previousLabel}
-                    className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
+                    className="grid size-8 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
                   >
                     ←
                   </button>
@@ -507,7 +517,7 @@ function LessonPage() {
                     disabled={isLastTask}
                     aria-label="Следующее задание"
                     title="Следующее задание"
-                    className="grid size-7 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
+                    className="grid size-8 place-items-center rounded-lg border border-white/20 transition hover:bg-white/10 active:scale-90 disabled:opacity-30 disabled:hover:bg-transparent disabled:active:scale-100"
                   >
                     →
                   </button>
@@ -515,7 +525,7 @@ function LessonPage() {
                     <button
                       type="button"
                       onClick={openTheory}
-                      className="h-7 shrink-0 rounded-lg border border-white/20 px-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white active:scale-95"
+                      className="h-8 shrink-0 rounded-lg border border-white/20 px-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white active:scale-95"
                     >
                       Теория
                     </button>
@@ -548,7 +558,7 @@ function LessonPage() {
         </section>
       }
     >
-      <h2 ref={focusLessonHeading} tabIndex={-1} className="text-xl sm:text-2xl">{task.prompt}</h2>
+      <h2 ref={focusLessonHeading} tabIndex={-1} className="text-xl focus-visible:outline-none sm:text-2xl">{task.prompt}</h2>
       <p className="mt-1 text-sm text-muted">
         {isCodeTask
           ? 'Напиши программу сам — запускай сколько нужно, пока не получится.'
@@ -566,7 +576,7 @@ function LessonPage() {
             spellCheck={false}
             rows={6}
             aria-label="Код программы"
-            className="w-full resize-y rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-ink/30"
+            className="w-full resize-y rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm focus-visible:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           />
 
           <div className="mt-2 flex items-center justify-between gap-3">
@@ -663,10 +673,12 @@ function LessonPage() {
 
       {result ? (
         <div
+          ref={resultRef}
+          tabIndex={-1}
           className={
             result.correct
-              ? 'animate-rise mt-5 rounded-xl border border-success/40 bg-success/5 p-4'
-              : 'animate-rise mt-5 rounded-xl border border-accent/40 bg-accent-soft p-4'
+              ? 'animate-rise mt-5 rounded-xl border border-success/40 bg-success/5 p-4 focus-visible:outline-none'
+              : 'animate-rise mt-5 rounded-xl border border-accent/40 bg-accent-soft p-4 focus-visible:outline-none'
           }
         >
           <p className="font-medium">

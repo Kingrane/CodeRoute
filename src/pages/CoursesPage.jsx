@@ -23,23 +23,23 @@ function CoursesPage() {
           >
             <h2 className="text-xl font-bold">Python с нуля</h2>
             <p className="mt-2 grow text-sm text-muted">5 уроков · 5–10 минут</p>
-            <span className="mt-4 w-fit rounded-lg bg-success/10 px-3 py-1 text-sm font-medium text-success">
+            <span className="mt-4 w-fit rounded-lg bg-success/10 px-3 py-1 text-sm font-medium text-success-ink">
               Доступен
             </span>
           </Link>
 
-          <div className="flex cursor-not-allowed flex-col rounded-2xl border border-line bg-paper p-6 opacity-70">
-            <h2 className="text-xl font-bold text-muted">JavaScript</h2>
+          <div className="flex cursor-not-allowed flex-col rounded-2xl border border-line bg-paper p-6">
+            <h2 className="text-xl font-bold">JavaScript</h2>
             <p className="mt-2 grow text-sm text-muted">Скоро</p>
-            <span className="mt-4 w-fit rounded-lg bg-line px-3 py-1 text-sm font-medium text-muted">
+            <span className="mt-4 w-fit rounded-lg bg-line px-3 py-1 text-sm font-medium text-muted-strong">
               В разработке
             </span>
           </div>
 
-          <div className="flex cursor-not-allowed flex-col rounded-2xl border border-line bg-paper p-6 opacity-70">
-            <h2 className="text-xl font-bold text-muted">SQL</h2>
+          <div className="flex cursor-not-allowed flex-col rounded-2xl border border-line bg-paper p-6">
+            <h2 className="text-xl font-bold">SQL</h2>
             <p className="mt-2 grow text-sm text-muted">Скоро</p>
-            <span className="mt-4 w-fit rounded-lg bg-line px-3 py-1 text-sm font-medium text-muted">
+            <span className="mt-4 w-fit rounded-lg bg-line px-3 py-1 text-sm font-medium text-muted-strong">
               В разработке
             </span>
           </div>
