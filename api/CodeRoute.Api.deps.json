@@ -1,0 +1,73 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "CodeRoute.Api/1.0.0": {
+        "dependencies": {
+          "CodeRoute.Application": "1.0.0",
+          "CodeRoute.Data": "1.0.0"
+        },
+        "runtime": {
+          "CodeRoute.Api.dll": {}
+        }
+      },
+      "CodeRoute.Application/1.0.0": {
+        "dependencies": {
+          "CodeRoute.Core": "1.0.0"
+        },
+        "runtime": {
+          "CodeRoute.Application.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "CodeRoute.Core/1.0.0": {
+        "runtime": {
+          "CodeRoute.Core.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "CodeRoute.Data/1.0.0": {
+        "dependencies": {
+          "CodeRoute.Application": "1.0.0",
+          "CodeRoute.Core": "1.0.0"
+        },
+        "runtime": {
+          "CodeRoute.Data.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "CodeRoute.Api/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "CodeRoute.Application/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "CodeRoute.Core/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "CodeRoute.Data/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
