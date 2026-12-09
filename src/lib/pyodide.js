@@ -62,7 +62,7 @@ function dropWorker() {
   currentRun = null
 }
 
-export async function runPython(code) {
+async function callWorker(payload) {
   await preloadPython()
 
   const instance = ensureWorker()
@@ -88,6 +88,15 @@ export async function runPython(code) {
       },
     }
 
-    instance.postMessage({ type: 'run', id, code })
+    instance.postMessage({ ...payload, id })
   })
+}
+
+export function runPython(code) {
+  return callWorker({ type: 'run', code })
+}
+
+// Защита от хардкода ответа: проверяет использование переменных и подмену входных данных
+export function checkPythonCode(code, { lessonId, taskId, starter, output }) {
+  return callWorker({ type: 'check', code, lessonId, taskId, starter, output })
 }
