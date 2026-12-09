@@ -19,7 +19,7 @@ function AppHeader() {
           CodeRoute
         </Link>
 
-        <nav className="order-last flex w-full items-center gap-1 rounded-lg bg-paper p-0.5 text-sm sm:order-none sm:w-auto">
+        <nav className="order-last flex w-fit items-center gap-1 rounded-lg bg-paper p-0.5 text-sm sm:order-none sm:w-auto">
           <Link
             to="/python"
             aria-current={lessonsActive ? 'page' : undefined}
