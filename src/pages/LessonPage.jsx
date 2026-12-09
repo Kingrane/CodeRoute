@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import AppHeader from '../components/AppHeader.jsx'
 import LessonResultPage from './LessonResultPage.jsx'
 import { checkAnswer, checkCodeAnswer, getLesson, getTaskExplanation } from '../lib/api.js'
-import { preloadPython, runPython } from '../lib/pyodide.js'
+import { checkPythonCode, preloadPython, runPython } from '../lib/pyodide.js'
 import { clearRun, getProgress, loadRun, saveProgress, saveRun } from '../lib/progress.js'
 import lessonTheory from '../lib/lessonTheory.js'
 
@@ -295,6 +295,17 @@ function LessonPage() {
             correct: false,
             feedback: 'Программа упала с ошибкой — посмотри вывод ниже.',
           })
+          return
+        }
+
+        const guard = await checkPythonCode(code, {
+          lessonId: id,
+          taskId: task.id,
+          starter: task.starter,
+          output: run.output,
+        })
+        if (guard.error) {
+          applyResult({ correct: false, feedback: guard.error })
           return
         }
 
